@@ -412,7 +412,7 @@
   road-operator-code: "363"
   municipality-id: "GM363"
   road-operator-name: "Amsterdam"
-  request-exemption-url: "https://www.amsterdam.nl/ondernemen/vergunningen/wevos/"
+  request-exemption-url: "https://www.amsterdam.nl/vergunningen-ontheffingen/"
 - road-operator-type: "Municipality"
   road-operator-code: "358"
   municipality-id: "GM358"
