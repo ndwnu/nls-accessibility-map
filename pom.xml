@@ -38,10 +38,10 @@
     <nls-springboot.gatling-test.version>2.0.41</nls-springboot.gatling-test.version>
     <nls-events.version>6.0.22</nls-events.version>
     <nls-nwb-data-access.version>11.0.36</nls-nwb-data-access.version>
-    <nls-routing-map-matcher.version>24.0.15</nls-routing-map-matcher.version>
+    <nls-routing-map-matcher.version>24.0.16</nls-routing-map-matcher.version>
     <nls-geometry.version>7.0.7</nls-geometry.version>
     <nls-geojson-geometry.version>2.0.38</nls-geojson-geometry.version>
-    <nls-roadattributesapi.version>4.0.37</nls-roadattributesapi.version>
+    <nls-roadattributesapi.version>4.0.38</nls-roadattributesapi.version>
     <nls-springboot.test.graph.version>2.0.69</nls-springboot.test.graph.version>
     <nls-location-data-issues.version>3.0.129</nls-location-data-issues.version>
 
