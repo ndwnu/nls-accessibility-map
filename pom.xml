@@ -35,13 +35,13 @@
     <nls-springboot.component-test.version>14.2.22</nls-springboot.component-test.version>
     <nls-springboot.monitoring.version>9.0.13</nls-springboot.monitoring.version>
     <nls-springboot.test.version>10.0.29</nls-springboot.test.version>
-    <nls-springboot.gatling-test.version>2.0.41</nls-springboot.gatling-test.version>
+    <nls-springboot.gatling-test.version>2.0.42</nls-springboot.gatling-test.version>
     <nls-events.version>6.0.22</nls-events.version>
     <nls-nwb-data-access.version>11.0.36</nls-nwb-data-access.version>
     <nls-routing-map-matcher.version>24.0.16</nls-routing-map-matcher.version>
     <nls-geometry.version>7.0.7</nls-geometry.version>
     <nls-geojson-geometry.version>2.0.38</nls-geojson-geometry.version>
-    <nls-roadattributesapi.version>4.0.41</nls-roadattributesapi.version>
+    <nls-roadattributesapi.version>4.0.42</nls-roadattributesapi.version>
     <nls-springboot.test.graph.version>2.0.70</nls-springboot.test.graph.version>
     <nls-location-data-issues.version>3.0.130</nls-location-data-issues.version>
 
@@ -62,7 +62,7 @@
     <resilience4j-bom.version>2.4.0</resilience4j-bom.version>
     <yaml-combine-maven-plugin.version>2.0.9</yaml-combine-maven-plugin.version>
     <wiremock-spring-boot.version>4.4.3</wiremock-spring-boot.version>
-    <netty.version>4.2.21.Final</netty.version>
+    <netty.version>4.2.22.Final</netty.version>
     <apache.commons.version>3.20.0</apache.commons.version>
     <antlr.version>4.13.2</antlr.version>
 
