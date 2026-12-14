@@ -11,7 +11,6 @@ import com.graphhopper.routing.RoutingAlgorithm;
 import com.graphhopper.routing.RoutingAlgorithmFactory;
 import com.graphhopper.storage.index.Snap;
 import com.graphhopper.util.PMap;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -19,6 +18,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.DestinationAccessibility;
 import nu.ndw.nls.accessibilitymap.accessibility.network.dto.NwbNetworkData;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.dto.AccessibilityReasonGroup;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.graphhopper.PathsToReasonsMapper;
@@ -36,23 +36,15 @@ public class AccessibilityReasonService {
 
     @SuppressWarnings("java:S3553")
     public List<AccessibilityReasonGroup> calculateReasons(
-            Optional<DirectionalSegment> toSegment,
+            Optional<DestinationAccessibility> destinationAccessibility,
             Map<Integer, DirectionalSegment> directionalSegmentsById,
-            AccessibilityNetwork accessibilityNetwork,
-            boolean effectivelyAccessible
+            AccessibilityNetwork accessibilityNetwork
     ) {
-        return toSegment
-                .filter(directionalSegment -> isInaccessible(directionalSegment, effectivelyAccessible))
-                .map(directionalSegment -> calculateReasons(directionalSegmentsById, accessibilityNetwork))
-                .orElse(Collections.emptyList());
-    }
-
-    private static boolean isInaccessible(DirectionalSegment directionalSegment, boolean effectivelyAccessible) {
-        if (effectivelyAccessible) {
-            return !directionalSegment.getRoadSectionFragment().isAccessibleFromAnySegment();
-        } else {
-            return !directionalSegment.isAccessible();
+        if (destinationAccessibility.map(DestinationAccessibility::accessibleInAnyDirection).orElse(true)) {
+            return List.of();
         }
+
+        return calculateReasons(directionalSegmentsById, accessibilityNetwork);
     }
 
     @SuppressWarnings("java:S1941")
@@ -60,7 +52,6 @@ public class AccessibilityReasonService {
             Map<Integer, DirectionalSegment> directionalSegmentsById,
             AccessibilityNetwork accessibilityNetwork
     ) {
-
         Stopwatch stopwatch = Stopwatch.createStarted();
 
         Snap from = accessibilityNetwork.getFrom();
@@ -95,7 +86,6 @@ public class AccessibilityReasonService {
     }
 
     public static AlgorithmOptions createAlgorithmOptions() {
-
         AlgorithmOptions algorithmOptions = new AlgorithmOptions();
         algorithmOptions.setAlgorithm(DIJKSTRA);
         algorithmOptions.setTraversalMode(EDGE_BASED);

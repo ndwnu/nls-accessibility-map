@@ -3,9 +3,7 @@ package nu.ndw.nls.accessibilitymap.accessibility.service;
 import static java.time.temporal.ChronoUnit.MILLIS;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.log.LogConstants.ACCESSIBILITY_REQUEST;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.log.LogUtil.keyValueJson;
-import static nu.ndw.nls.routingmapmatcher.network.model.Link.WAY_ID_KEY;
 
-import com.graphhopper.storage.index.Snap;
 import io.micrometer.core.annotation.Timed;
 import jakarta.validation.Valid;
 import java.time.OffsetDateTime;
@@ -23,9 +21,9 @@ import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSection;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.Accessibility;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityRequest;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.DestinationAccessibility;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.Restrictions;
 import nu.ndw.nls.accessibilitymap.accessibility.core.util.LocationFactory;
-import nu.ndw.nls.accessibilitymap.accessibility.graphhopper.util.EdgeKeyResolver;
 import nu.ndw.nls.accessibilitymap.accessibility.network.dto.NetworkData;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.service.AccessibilityReasonService;
 import nu.ndw.nls.accessibilitymap.accessibility.restriction.RestrictionService;
@@ -33,7 +31,6 @@ import nu.ndw.nls.accessibilitymap.accessibility.service.debug.AccessibilityDebu
 import nu.ndw.nls.accessibilitymap.accessibility.service.dto.AccessibilityNetwork;
 import nu.ndw.nls.accessibilitymap.accessibility.service.exception.AccessibilityException;
 import nu.ndw.nls.accessibilitymap.accessibility.speedlimit.service.SpeedLimitDataService;
-import nu.ndw.nls.routingmapmatcher.network.NetworkGraphHopper;
 import nu.ndw.nls.springboot.core.time.ClockService;
 import org.springframework.stereotype.Component;
 
@@ -60,7 +57,7 @@ public class AccessibilityService {
 
     private final AccessibilityDebugger accessibilityDebugger;
 
-    private final EdgeKeyResolver edgeKeyResolver;
+    private final DestinationAccessibilityCalculator destinationAccessibilityCalculator;
 
     private final SpeedLimitDataService speedLimitDataService;
 
@@ -145,7 +142,7 @@ public class AccessibilityService {
                 accessibleRoadsSectionsWithoutAppliedRestrictions,
                 accessibleRoadSectionsWithAppliedRestrictions);
 
-        Optional<DirectionalSegment> destinationSegment = findDestinationDirectionalSegment(
+        Optional<DestinationAccessibility> destinationAccessibility = destinationAccessibilityCalculator.find(
                 accessibilityRequest,
                 accessibilityNetwork,
                 combinedRestrictions);
@@ -156,10 +153,9 @@ public class AccessibilityService {
                 .collect(Collectors.toMap(DirectionalSegment::getId, Function.identity()));
 
         var reasons = accessibilityReasonService.calculateReasons(
-                destinationSegment,
+                destinationAccessibility,
                 directionalSegmentsById,
-                accessibilityNetwork,
-                accessibilityRequest.effectivelyAccessible()
+                accessibilityNetwork
         );
 
         return Accessibility.builder()
@@ -167,45 +163,8 @@ public class AccessibilityService {
                 .accessibleRoadSectionsWithAppliedRestrictions(accessibleRoadSectionsWithAppliedRestrictions)
                 .combinedAccessibility(combinedRestrictions)
                 .unroutableRoadSections(unroutableRoadSections)
-                .toDirectionalSegment(destinationSegment)
+                .destinationAccessibility(destinationAccessibility)
                 .reasons(reasons)
                 .build();
     }
-
-    private Optional<DirectionalSegment> findDestinationDirectionalSegment(
-            AccessibilityRequest accessibilityRequest,
-            AccessibilityNetwork accessibilityNetwork,
-            Collection<RoadSection> combinedRoadSections
-    ) {
-
-        if (!accessibilityRequest.hasEndLocation()) {
-            return Optional.empty();
-        }
-
-        Optional<Snap> destinationSnap = Optional.ofNullable(accessibilityNetwork.getDestination());
-
-        if (destinationSnap.isEmpty()) {
-            log.error(
-                    "Could not find a snap point for end location ({}, {}).",
-                    accessibilityRequest.endLocationLatitude(),
-                    accessibilityRequest.endLocationLongitude()
-            );
-            return Optional.empty();
-        }
-
-        NetworkGraphHopper network = accessibilityNetwork.getNetworkData().getNetworkGraphHopper();
-        Snap destinationSnapPoint = destinationSnap.get();
-
-        int roadSectionId = destinationSnapPoint.getClosestEdge().get(network.getEncodingManager().getIntEncodedValue(WAY_ID_KEY));
-        int edgeKey = edgeKeyResolver.findForSnap(
-                destinationSnapPoint,
-                accessibilityNetwork.getQueryGraph(),
-                network.getEncodingManager());
-
-        return combinedRoadSections.stream()
-                .filter(roadSection -> roadSection.getId() == roadSectionId)
-                .findFirst()
-                .flatMap(roadSection -> roadSection.findDirectionalSegmentById(edgeKey));
-    }
 }
-

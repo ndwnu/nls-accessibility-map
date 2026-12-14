@@ -2,7 +2,6 @@ package nu.ndw.nls.accessibilitymap.accessibility.graphhopper.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.graphhopper.routing.ev.IntEncodedValue;
@@ -50,44 +49,33 @@ class EdgeKeyResolverTest {
     }
 
     @Test
-    void findForSnap() {
+    void findArrivingForSnap_ok() {
         int closestNode = 1;
-        int edgeKey = 15;
 
-        when(queryGraph.createEdgeExplorer()).thenReturn(edgeExplorer);
-        when(edgeExplorer.setBaseNode(closestNode)).thenReturn(edgeIterator);
-
-        when(snap.getClosestEdge()).thenReturn(endSegmentClosestEdge);
-        when(endSegmentClosestEdge.get(idIntEncodedValue)).thenReturn(123);
-        when(snap.getClosestNode()).thenReturn(closestNode);
-        when(encodingManager.getIntEncodedValue("way_id")).thenReturn(idIntEncodedValue);
+        mockSnap(closestNode);
 
         when(edgeIterator.next())
                 .thenReturn(true)
-                .thenReturn(true);
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(false);
         when(edgeIterator.get(idIntEncodedValue))
                 .thenReturn(111)
+                .thenReturn(123)
                 .thenReturn(123);
-        when(edgeIterator.getEdgeKey()).thenReturn(edgeKey);
+        // Edges iterated from the virtual node leave it, so the arriving keys are the reversed keys (key ^ 1).
+        when(edgeIterator.getEdgeKey())
+                .thenReturn(14)
+                .thenReturn(17);
 
-        int foundEdgeKey = edgeKeyResolver.findForSnap(snap, queryGraph, encodingManager);
-
-        assertThat(foundEdgeKey).isEqualTo(edgeKey);
-
-        verify(edgeIterator).getEdgeKey();
+        assertThat(edgeKeyResolver.findArrivingForSnap(snap, queryGraph, encodingManager)).containsExactly(15, 16);
     }
 
     @Test
-    void findForSnap_noEdgeKeyFoundForSnap() {
+    void findArrivingForSnap_exception_noEdgeKeyFoundForSnap() {
         int closestNode = 1;
 
-        when(queryGraph.createEdgeExplorer()).thenReturn(edgeExplorer);
-        when(edgeExplorer.setBaseNode(closestNode)).thenReturn(edgeIterator);
-
-        when(snap.getClosestEdge()).thenReturn(endSegmentClosestEdge);
-        when(endSegmentClosestEdge.get(idIntEncodedValue)).thenReturn(123);
-        when(snap.getClosestNode()).thenReturn(closestNode);
-        when(encodingManager.getIntEncodedValue("way_id")).thenReturn(idIntEncodedValue);
+        mockSnap(closestNode);
 
         when(edgeIterator.next())
                 .thenReturn(true)
@@ -97,7 +85,17 @@ class EdgeKeyResolverTest {
                 .thenReturn(111)
                 .thenReturn(222);
 
-        assertThatThrownBy(() -> edgeKeyResolver.findForSnap(snap, queryGraph, encodingManager))
-                .hasMessage("A snap should always have an edge associated with an way id.");
+        assertThatThrownBy(() -> edgeKeyResolver.findArrivingForSnap(snap, queryGraph, encodingManager))
+                .hasMessage("A snap should always have an edge associated with a way id.");
+    }
+
+    private void mockSnap(int closestNode) {
+        when(queryGraph.createEdgeExplorer()).thenReturn(edgeExplorer);
+        when(edgeExplorer.setBaseNode(closestNode)).thenReturn(edgeIterator);
+
+        when(snap.getClosestEdge()).thenReturn(endSegmentClosestEdge);
+        when(endSegmentClosestEdge.get(idIntEncodedValue)).thenReturn(123);
+        when(snap.getClosestNode()).thenReturn(closestNode);
+        when(encodingManager.getIntEncodedValue("way_id")).thenReturn(idIntEncodedValue);
     }
 }

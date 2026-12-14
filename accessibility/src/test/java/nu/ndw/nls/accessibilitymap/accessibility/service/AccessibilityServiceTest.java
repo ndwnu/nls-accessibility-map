@@ -2,17 +2,12 @@ package nu.ndw.nls.accessibilitymap.accessibility.service;
 
 import static net.logstash.logback.argument.StructuredArguments.keyValue;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.log.LogConstants.ACCESSIBILITY_REQUEST;
-import static nu.ndw.nls.routingmapmatcher.network.model.Link.WAY_ID_KEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.Level;
-import com.graphhopper.routing.ev.IntEncodedValue;
 import com.graphhopper.routing.querygraph.QueryGraph;
-import com.graphhopper.routing.util.EncodingManager;
-import com.graphhopper.storage.index.Snap;
-import com.graphhopper.util.EdgeIteratorState;
 import io.micrometer.core.annotation.Timed;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -27,10 +22,10 @@ import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSection;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSectionFragment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.Accessibility;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityRequest;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.DestinationAccessibility;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.Restrictions;
 import nu.ndw.nls.accessibilitymap.accessibility.core.log.LogUtil;
 import nu.ndw.nls.accessibilitymap.accessibility.core.util.LocationFactory;
-import nu.ndw.nls.accessibilitymap.accessibility.graphhopper.util.EdgeKeyResolver;
 import nu.ndw.nls.accessibilitymap.accessibility.network.dto.NetworkData;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.dto.AccessibilityReasonGroup;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.service.AccessibilityReasonService;
@@ -39,7 +34,6 @@ import nu.ndw.nls.accessibilitymap.accessibility.service.debug.AccessibilityDebu
 import nu.ndw.nls.accessibilitymap.accessibility.service.dto.AccessibilityNetwork;
 import nu.ndw.nls.accessibilitymap.accessibility.speedlimit.dto.SpeedLimits;
 import nu.ndw.nls.accessibilitymap.accessibility.speedlimit.service.SpeedLimitDataService;
-import nu.ndw.nls.routingmapmatcher.network.NetworkGraphHopper;
 import nu.ndw.nls.springboot.core.time.ClockService;
 import nu.ndw.nls.springboot.test.logging.LoggerExtension;
 import nu.ndw.nls.springboot.test.util.annotation.AnnotationUtil;
@@ -60,15 +54,6 @@ class AccessibilityServiceTest {
     private LocationFactory locationFactory;
 
     @Mock
-    private NetworkGraphHopper networkGraphHopper;
-
-    @Mock
-    private EncodingManager encodingManager;
-
-    @Mock
-    private IntEncodedValue idIntEncodedValue;
-
-    @Mock
     private AccessibilityDebugger accessibilityDebugger;
 
     @Mock
@@ -76,9 +61,6 @@ class AccessibilityServiceTest {
 
     @Mock
     private ClockService clockService;
-
-    @Mock
-    private EdgeIteratorState endSegmentClosestEdge;
 
     @Mock
     private RoadSection roadSectionNoRestriction;
@@ -91,9 +73,6 @@ class AccessibilityServiceTest {
 
     @Mock
     private RoadSection roadSectionDestination;
-
-    @Mock
-    private DirectionalSegment directionalSegmentDestination;
 
     @Mock
     private RoadSection missingRoadSection;
@@ -123,9 +102,6 @@ class AccessibilityServiceTest {
     private Restrictions restrictions;
 
     @Mock
-    private Snap destinationSnap;
-
-    @Mock
     private AccessibilityNetwork accessibilityNetwork;
 
     @Mock
@@ -144,7 +120,10 @@ class AccessibilityServiceTest {
     private List<AccessibilityReasonGroup> accessibilityReasonGroups;
 
     @Mock
-    private EdgeKeyResolver edgeKeyResolver;
+    private DestinationAccessibilityCalculator destinationAccessibilityCalculator;
+
+    @Mock
+    private DestinationAccessibility destinationAccessibility;
 
     @Mock
     private SpeedLimitDataService speedLimitDataService;
@@ -153,13 +132,12 @@ class AccessibilityServiceTest {
     private SpeedLimits speedLimits;
 
     @RegisterExtension
-    LoggerExtension loggerExtension = new LoggerExtension();
+    private final LoggerExtension loggerExtension = new LoggerExtension();
 
     private AccessibilityRequest accessibilityRequest;
 
     @BeforeEach
     void setUp() {
-
         accessibilityService = new AccessibilityService(
                 locationFactory,
                 restrictionService,
@@ -170,7 +148,7 @@ class AccessibilityServiceTest {
                 accessibilityReasonService,
                 accessibilityNetworkProvider,
                 accessibilityDebugger,
-                edgeKeyResolver,
+                destinationAccessibilityCalculator,
                 speedLimitDataService);
 
         accessibilityRequest = AccessibilityRequest.builder()
@@ -185,17 +163,14 @@ class AccessibilityServiceTest {
 
     @Test
     void calculateAccessibility() {
-
         when(clockService.now())
                 .thenReturn(OffsetDateTime.parse("2022-03-11T09:00:00.000-01:00", DateTimeFormatter.ISO_OFFSET_DATE_TIME))
                 .thenReturn(OffsetDateTime.parse("2022-03-11T09:00:00.123-01:00", DateTimeFormatter.ISO_OFFSET_DATE_TIME));
 
         when(restrictionService.findAllBy(accessibilityRequest)).thenReturn(restrictions);
         mockFromAndDestination(accessibilityRequest);
-        when(networkData.getNetworkGraphHopper()).thenReturn(networkGraphHopper);
         when(speedLimitDataService.findAll()).thenReturn(speedLimits);
         when(accessibilityNetworkProvider.get(networkData, restrictions, speedLimits, from, destination)).thenReturn(accessibilityNetwork);
-        when(accessibilityNetwork.getNetworkData()).thenReturn(networkData);
         when(accessibilityNetwork.getQueryGraph()).thenReturn(queryGraph);
 
         when(accessibilityCalculator.calculateWithoutRestrictions(accessibilityRequest, accessibilityNetwork))
@@ -212,13 +187,14 @@ class AccessibilityServiceTest {
                 accessibilityRequest.requestArea()))
                 .thenReturn(List.of(missingRoadSection));
 
+        Set<RoadSection> combinedRoadSections = Set.of(roadSectionCombined, roadSectionDestination);
         when(roadSectionCombinator.combineNoRestrictionsWithAccessibilityRestrictions(
                 Set.of(roadSectionNoRestriction, missingRoadSection),
                 Set.of(roadSectionRestriction, missingRoadSection)))
-                .thenReturn(Set.of(roadSectionCombined, roadSectionDestination));
+                .thenReturn(combinedRoadSections);
 
-        mockFindDestinationDirectionalSegment(true);
-        when(roadSectionDestination.getId()).thenReturn(30L);
+        when(destinationAccessibilityCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
+                .thenReturn(Optional.of(destinationAccessibility));
 
         mockCalculateReasons();
 
@@ -236,7 +212,7 @@ class AccessibilityServiceTest {
                     roadSectionRestriction,
                     missingRoadSection);
             assertThat(accessibility.unroutableRoadSections()).containsExactlyInAnyOrder(missingRoadSection);
-            assertThat(accessibility.toDirectionalSegment()).contains(directionalSegmentDestination);
+            assertThat(accessibility.destinationAccessibility()).contains(destinationAccessibility);
             assertThat(accessibility.reasons()).isEqualTo(accessibilityReasonGroups);
 
             loggerExtension.containsLog(Level.INFO, "Calculating accessibility for key=value");
@@ -253,7 +229,6 @@ class AccessibilityServiceTest {
 
     @Test
     void calculateAccessibility_noAddingMissingRoadSections() {
-
         accessibilityRequest = accessibilityRequest.withAddMissingRoadsSectionsFromNwb(false);
 
         when(clockService.now())
@@ -262,11 +237,9 @@ class AccessibilityServiceTest {
         when(restrictionService.findAllBy(accessibilityRequest)).thenReturn(restrictions);
 
         mockFromAndDestination(accessibilityRequest);
-        when(networkData.getNetworkGraphHopper()).thenReturn(networkGraphHopper);
 
         when(speedLimitDataService.findAll()).thenReturn(speedLimits);
         when(accessibilityNetworkProvider.get(networkData, restrictions, speedLimits, from, destination)).thenReturn(accessibilityNetwork);
-        when(accessibilityNetwork.getNetworkData()).thenReturn(networkData);
 
         when(accessibilityCalculator.calculateWithoutRestrictions(accessibilityRequest, accessibilityNetwork))
                 .thenReturn(new HashSet<>(Set.of(roadSectionNoRestriction)));
@@ -274,13 +247,14 @@ class AccessibilityServiceTest {
         when(accessibilityCalculator.calculateWithRestrictions(accessibilityRequest, accessibilityNetwork))
                 .thenReturn(new HashSet<>(Set.of(roadSectionRestriction)));
 
+        Set<RoadSection> combinedRoadSections = Set.of(roadSectionCombined, roadSectionDestination);
         when(roadSectionCombinator.combineNoRestrictionsWithAccessibilityRestrictions(
                 Set.of(roadSectionNoRestriction),
                 Set.of(roadSectionRestriction)))
-                .thenReturn(Set.of(roadSectionCombined, roadSectionDestination));
+                .thenReturn(combinedRoadSections);
 
-        mockFindDestinationDirectionalSegment(true);
-        when(roadSectionDestination.getId()).thenReturn(30L);
+        when(destinationAccessibilityCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
+                .thenReturn(Optional.of(destinationAccessibility));
 
         mockCalculateReasons();
 
@@ -294,7 +268,7 @@ class AccessibilityServiceTest {
             assertThat(accessibility.accessibleRoadsSectionsWithoutAppliedRestrictions()).containsExactlyInAnyOrder(roadSectionNoRestriction);
             assertThat(accessibility.accessibleRoadSectionsWithAppliedRestrictions()).containsExactlyInAnyOrder(roadSectionRestriction);
             assertThat(accessibility.unroutableRoadSections()).isEmpty();
-            assertThat(accessibility.toDirectionalSegment()).contains(directionalSegmentDestination);
+            assertThat(accessibility.destinationAccessibility()).contains(destinationAccessibility);
             assertThat(accessibility.reasons()).isEqualTo(accessibilityReasonGroups);
 
             loggerExtension.containsLog(Level.INFO, "Calculating accessibility for key=value");
@@ -303,68 +277,7 @@ class AccessibilityServiceTest {
     }
 
     @Test
-    void calculateAccessibility_destinationNotFound() {
-
-        when(clockService.now())
-                .thenReturn(OffsetDateTime.parse("2022-03-11T09:00:00.000-01:00", DateTimeFormatter.ISO_OFFSET_DATE_TIME))
-                .thenReturn(OffsetDateTime.parse("2022-03-11T09:00:00.123-01:00", DateTimeFormatter.ISO_OFFSET_DATE_TIME));
-
-        when(restrictionService.findAllBy(accessibilityRequest)).thenReturn(restrictions);
-
-        mockFromAndDestination(accessibilityRequest);
-        when(speedLimitDataService.findAll()).thenReturn(speedLimits);
-        when(accessibilityNetworkProvider.get(networkData, restrictions, speedLimits, from, destination)).thenReturn(accessibilityNetwork);
-
-        when(accessibilityCalculator.calculateWithoutRestrictions(accessibilityRequest, accessibilityNetwork))
-                .thenReturn(new HashSet<>(Set.of(roadSectionNoRestriction)));
-
-        when(accessibilityCalculator.calculateWithRestrictions(accessibilityRequest, accessibilityNetwork))
-                .thenReturn(new HashSet<>(Set.of(roadSectionRestriction)));
-
-        when(missingRoadSectionProvider.findAll(
-                networkData,
-                accessibilityRequest.municipalityId(),
-                Set.of(roadSectionNoRestriction),
-                false,
-                accessibilityRequest.requestArea()))
-                .thenReturn(List.of(missingRoadSection));
-
-        when(roadSectionCombinator.combineNoRestrictionsWithAccessibilityRestrictions(
-                Set.of(roadSectionNoRestriction, missingRoadSection),
-                Set.of(roadSectionRestriction, missingRoadSection)))
-                .thenReturn(Set.of(roadSectionCombined, roadSectionDestination));
-
-        mockFindDestinationDirectionalSegment(false);
-
-        try (var logUtilStaticMock = Mockito.mockStatic(LogUtil.class)) {
-            logUtilStaticMock.when(() -> LogUtil.keyValueJson(ACCESSIBILITY_REQUEST, accessibilityRequest))
-                    .thenReturn(keyValue("key", "value"));
-
-            Accessibility accessibility = accessibilityService.calculateAccessibility(networkData, accessibilityRequest);
-
-            assertThat(accessibility.combinedAccessibility()).containsExactlyInAnyOrder(roadSectionCombined, roadSectionDestination);
-            assertThat(accessibility.accessibleRoadsSectionsWithoutAppliedRestrictions()).containsExactlyInAnyOrder(
-                    roadSectionNoRestriction,
-                    missingRoadSection);
-            assertThat(accessibility.accessibleRoadSectionsWithAppliedRestrictions()).containsExactlyInAnyOrder(
-                    roadSectionRestriction,
-                    missingRoadSection);
-            assertThat(accessibility.unroutableRoadSections()).containsExactlyInAnyOrder(missingRoadSection);
-            assertThat(accessibility.toDirectionalSegment()).isEmpty();
-            assertThat(accessibility.reasons()).isEmpty();
-
-            loggerExtension.containsLog(Level.INFO, "Calculating accessibility for key=value");
-            loggerExtension.containsLog(Level.DEBUG, "Accessibility calculation done. It took: 123 ms");
-            loggerExtension.containsLog(
-                    Level.ERROR, "Could not find a snap point for end location (%s, %s).".formatted(
-                            accessibilityRequest.endLocationLatitude(),
-                            accessibilityRequest.endLocationLongitude()));
-        }
-    }
-
-    @Test
     void calculateAccessibility_noRequestedDestination() {
-
         accessibilityRequest = accessibilityRequest.withEndLocationLatitude(null)
                 .withEndLocationLongitude(null);
         when(clockService.now())
@@ -391,12 +304,14 @@ class AccessibilityServiceTest {
                 accessibilityRequest.requestArea()))
                 .thenReturn(List.of(missingRoadSection));
 
+        Set<RoadSection> combinedRoadSections = Set.of(roadSectionCombined, roadSectionDestination);
         when(roadSectionCombinator.combineNoRestrictionsWithAccessibilityRestrictions(
                 Set.of(roadSectionNoRestriction, missingRoadSection),
                 Set.of(roadSectionRestriction, missingRoadSection)))
-                .thenReturn(Set.of(roadSectionCombined, roadSectionDestination));
+                .thenReturn(combinedRoadSections);
 
-        mockFindDestinationDirectionalSegment(false);
+        when(destinationAccessibilityCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
+                .thenReturn(Optional.empty());
 
         try (var logUtilStaticMock = Mockito.mockStatic(LogUtil.class)) {
             logUtilStaticMock.when(() -> LogUtil.keyValueJson(ACCESSIBILITY_REQUEST, accessibilityRequest))
@@ -412,7 +327,7 @@ class AccessibilityServiceTest {
                     roadSectionRestriction,
                     missingRoadSection);
             assertThat(accessibility.unroutableRoadSections()).containsExactlyInAnyOrder(missingRoadSection);
-            assertThat(accessibility.toDirectionalSegment()).isEmpty();
+            assertThat(accessibility.destinationAccessibility()).isEmpty();
             assertThat(accessibility.reasons()).isEmpty();
 
             loggerExtension.containsLog(Level.INFO, "Calculating accessibility for key=value");
@@ -428,7 +343,6 @@ class AccessibilityServiceTest {
     }
 
     private void mockCalculateReasons() {
-
         when(directionalSegmentRoadSectionDestination.getId()).thenReturn(100);
         when(roadSectionDestination.getRoadSectionFragments()).thenReturn(List.of(RoadSectionFragment.builder()
                 .forwardSegment(directionalSegmentRoadSectionDestination)
@@ -440,31 +354,16 @@ class AccessibilityServiceTest {
                 .build()));
 
         when(accessibilityReasonService.calculateReasons(
-                Optional.of(directionalSegmentDestination),
+                Optional.of(destinationAccessibility),
                 Map.of(
                         100, directionalSegmentRoadSectionDestination,
                         101, directionalSegmentRoadSectionCombined),
-                accessibilityNetwork, false)
+                accessibilityNetwork)
         ).thenReturn(accessibilityReasonGroups);
-    }
-
-    private void mockFindDestinationDirectionalSegment(boolean hasDestination) {
-        if (hasDestination) {
-            when(edgeKeyResolver.findForSnap(destinationSnap, queryGraph, encodingManager)).thenReturn(15);
-            when(accessibilityNetwork.getQueryGraph()).thenReturn(queryGraph);
-            when(accessibilityNetwork.getDestination()).thenReturn(destinationSnap);
-            when(destinationSnap.getClosestEdge()).thenReturn(endSegmentClosestEdge);
-            when(networkGraphHopper.getEncodingManager()).thenReturn(encodingManager);
-            when(encodingManager.getIntEncodedValue(WAY_ID_KEY)).thenReturn(idIntEncodedValue);
-            when(endSegmentClosestEdge.get(idIntEncodedValue)).thenReturn(30);
-            when(roadSectionDestination.findDirectionalSegmentById(15))
-                    .thenReturn(Optional.of(directionalSegmentDestination));
-        }
     }
 
     @Test
     void calculateAccessibility_containsTimeAnnotation() {
-
         AnnotationUtil.methodContainsAnnotation(
                 accessibilityService.getClass(),
                 Timed.class,
