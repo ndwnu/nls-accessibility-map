@@ -14,7 +14,7 @@ start-infra: 						 ## Starts specific containers needed for local environment -
 	$(dc) up -d nls-keycloak nls-postgres accessibility-wiremock nls-rabbitmq nls-nwb-schema-manager initialise-cache-job
 
 integration-test:                    ## Build and run it tests via maven
-	mvn clean verify -Pregression-test
+	mvn clean verify -Pintegration-test
 
 token-local:                         ## Create a token for local testing in swagger-ui
 	./scripts/create-token-local.sh
