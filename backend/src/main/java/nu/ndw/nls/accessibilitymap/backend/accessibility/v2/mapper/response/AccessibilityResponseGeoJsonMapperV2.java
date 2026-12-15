@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSection;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.Accessibility;
-import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.DestinationAccessibility;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityDestination;
 import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.AccessibilityRequestJson;
 import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.AccessibilityResponseGeoJsonJson;
 import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.DestinationFeaturePropertiesJson;
@@ -51,9 +51,9 @@ public class AccessibilityResponseGeoJsonMapperV2 {
             Accessibility accessibility,
             AtomicInteger idGenerator) {
         LocationJson requestDestination = accessibilityRequestJson.getDestination();
-        Optional<DestinationAccessibility> destinationAccessibility = accessibility.destinationAccessibility();
+        Optional<AccessibilityDestination> destination = accessibility.destination();
 
-        if (Objects.isNull(requestDestination) || destinationAccessibility.isEmpty()) {
+        if (Objects.isNull(requestDestination) || destination.isEmpty()) {
             return Stream.empty();
         } else {
             return Stream.of(FeatureJson.builder()
@@ -61,8 +61,8 @@ public class AccessibilityResponseGeoJsonMapperV2 {
                     .type(FeatureJson.TypeEnum.FEATURE)
                     .geometry(new PointJson(List.of(requestDestination.getLongitude(), requestDestination.getLatitude()), TypeEnum.POINT))
                     .properties(DestinationFeaturePropertiesJson.builder()
-                            .roadSectionId(destinationAccessibility.get().roadSectionId())
-                            .accessible(destinationAccessibility.get().accessibleInAnyDirection())
+                            .roadSectionId(destination.get().roadSection().getId())
+                            .accessible(destination.get().accessibleInAnyDirection())
                             .reasons(accessibilityReasonsJsonMapperV2.map(accessibility.reasons()))
                             .build())
                     .build());

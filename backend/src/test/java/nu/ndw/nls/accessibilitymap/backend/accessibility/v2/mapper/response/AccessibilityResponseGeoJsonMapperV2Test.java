@@ -3,6 +3,7 @@ package nu.ndw.nls.accessibilitymap.backend.accessibility.v2.mapper.response;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.mockito.Mockito.when;
 
+import com.graphhopper.storage.index.Snap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -12,7 +13,7 @@ import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSection;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSectionFragment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.Accessibility;
-import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.DestinationAccessibility;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityDestination;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.Restrictions;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.TrafficSign;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.TrafficSignType;
@@ -51,6 +52,9 @@ class AccessibilityResponseGeoJsonMapperV2Test {
     @Mock
     private List<AccessibilityReasonGroup> reasons;
 
+    @Mock
+    private Snap destinationSnap;
+
     private RoadSection roadSectionInaccessible;
 
     private RoadSection roadSectionAccessible;
@@ -59,9 +63,9 @@ class AccessibilityResponseGeoJsonMapperV2Test {
 
     private RoadSection destinationRoadSectionAccessible;
 
-    private DestinationAccessibility destinationAccessibilityInaccessible;
+    private AccessibilityDestination accessibilityDestinationInaccessible;
 
-    private DestinationAccessibility destinationAccessibilityAccessible;
+    private AccessibilityDestination accessibilityDestinationAccessible;
 
     private RoadSection destinationRoadSectionInAccessible;
 
@@ -77,8 +81,12 @@ class AccessibilityResponseGeoJsonMapperV2Test {
         roadSectionPartiallyAccessible = buildRoadSection(5, false, true);
         destinationRoadSectionAccessible = buildRoadSection(3, true, true);
         destinationRoadSectionInAccessible = buildRoadSection(4, false, false);
-        destinationAccessibilityAccessible = new DestinationAccessibility(3, true);
-        destinationAccessibilityInaccessible = new DestinationAccessibility(4, false);
+        accessibilityDestinationAccessible = new AccessibilityDestination(
+                destinationSnap,
+                destinationRoadSectionAccessible.getRoadSectionFragments().getFirst().getSegments());
+        accessibilityDestinationInaccessible = new AccessibilityDestination(
+                destinationSnap,
+                destinationRoadSectionInAccessible.getRoadSectionFragments().getFirst().getSegments());
         accessibilityResponseGeoJsonMapperV2 = new AccessibilityResponseGeoJsonMapperV2(accessibilityReasonsJsonMapperV2);
     }
 
@@ -90,7 +98,7 @@ class AccessibilityResponseGeoJsonMapperV2Test {
     void map(Boolean includeAccessibleAndInAccessibleRoadSections) throws JacksonException {
 
         Accessibility accessibility = Accessibility.builder()
-                .destinationAccessibility(Optional.of(destinationAccessibilityAccessible))
+                .destination(Optional.of(accessibilityDestinationAccessible))
                 .combinedAccessibility(List.of(
                         roadSectionAccessible, roadSectionInaccessible,
                         roadSectionPartiallyAccessible, destinationRoadSectionAccessible))
@@ -258,7 +266,7 @@ class AccessibilityResponseGeoJsonMapperV2Test {
     void map_effectivelyAccessible_defaultBehavior(Boolean effectivelyAccessible) throws JacksonException {
 
         Accessibility accessibility = Accessibility.builder()
-                .destinationAccessibility(Optional.of(destinationAccessibilityAccessible))
+                .destination(Optional.of(accessibilityDestinationAccessible))
                 .combinedAccessibility(List.of(
                         roadSectionAccessible, roadSectionInaccessible, roadSectionPartiallyAccessible, destinationRoadSectionAccessible))
                 .build();
@@ -420,7 +428,7 @@ class AccessibilityResponseGeoJsonMapperV2Test {
     void map_effectivelyAccessible_enabled() throws JacksonException {
 
         Accessibility accessibility = Accessibility.builder()
-                .destinationAccessibility(Optional.of(destinationAccessibilityAccessible))
+                .destination(Optional.of(accessibilityDestinationAccessible))
                 .combinedAccessibility(List.of(
                         roadSectionAccessible, roadSectionInaccessible,
                         roadSectionPartiallyAccessible, destinationRoadSectionAccessible))
@@ -594,7 +602,7 @@ class AccessibilityResponseGeoJsonMapperV2Test {
                 .build())));
 
         Accessibility accessibility = Accessibility.builder()
-                .destinationAccessibility(Optional.of(destinationAccessibilityInaccessible))
+                .destination(Optional.of(accessibilityDestinationInaccessible))
                 .combinedAccessibility(List.of(roadSectionAccessible, roadSectionInaccessible, destinationRoadSectionAccessible))
                 .reasons(reasons)
                 .build();
@@ -738,7 +746,7 @@ class AccessibilityResponseGeoJsonMapperV2Test {
     void map_onlyAccessible() throws JacksonException {
 
         Accessibility accessibility = Accessibility.builder()
-                .destinationAccessibility(Optional.of(destinationAccessibilityInaccessible))
+                .destination(Optional.of(accessibilityDestinationInaccessible))
                 .combinedAccessibility(List.of(roadSectionAccessible, roadSectionInaccessible, destinationRoadSectionInAccessible))
                 .build();
 
@@ -810,7 +818,7 @@ class AccessibilityResponseGeoJsonMapperV2Test {
     void map_onlyInaccessible() throws JacksonException {
 
         Accessibility accessibility = Accessibility.builder()
-                .destinationAccessibility(Optional.of(destinationAccessibilityAccessible))
+                .destination(Optional.of(accessibilityDestinationAccessible))
                 .combinedAccessibility(List.of(roadSectionAccessible, roadSectionInaccessible, destinationRoadSectionAccessible))
                 .build();
 
@@ -887,7 +895,7 @@ class AccessibilityResponseGeoJsonMapperV2Test {
     void map_noDestination(boolean hasAccessibilityRoadSection, boolean hasRequestDestination) throws JacksonException {
 
         Accessibility accessibility = Accessibility.builder()
-                .destinationAccessibility(hasAccessibilityRoadSection ? Optional.of(destinationAccessibilityAccessible) : Optional.empty())
+                .destination(hasAccessibilityRoadSection ? Optional.of(accessibilityDestinationAccessible) : Optional.empty())
                 .combinedAccessibility(List.of(roadSectionAccessible, roadSectionInaccessible, destinationRoadSectionAccessible))
                 .build();
 

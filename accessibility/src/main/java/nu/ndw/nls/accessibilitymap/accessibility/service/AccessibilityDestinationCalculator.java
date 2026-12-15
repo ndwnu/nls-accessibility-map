@@ -11,8 +11,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSection;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityDestination;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityRequest;
-import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.DestinationAccessibility;
 import nu.ndw.nls.accessibilitymap.accessibility.graphhopper.util.EdgeKeyResolver;
 import nu.ndw.nls.accessibilitymap.accessibility.service.dto.AccessibilityNetwork;
 import org.springframework.stereotype.Component;
@@ -20,11 +20,11 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class DestinationAccessibilityCalculator {
+public class AccessibilityDestinationCalculator {
 
     private final EdgeKeyResolver edgeKeyResolver;
 
-    public Optional<DestinationAccessibility> find(
+    public Optional<AccessibilityDestination> find(
             AccessibilityRequest accessibilityRequest,
             AccessibilityNetwork accessibilityNetwork,
             Collection<RoadSection> combinedRoadSections
@@ -58,17 +58,17 @@ public class DestinationAccessibilityCalculator {
                 .filter(roadSection -> roadSection.getId() == roadSectionId)
                 .findFirst()
                 .flatMap(roadSection -> {
-                    List<DirectionalSegment> arrivingSegments = arrivingEdgeKeys.stream()
+                    List<DirectionalSegment> arrivingDirectionalSegments = arrivingEdgeKeys.stream()
                             .map(roadSection::findDirectionalSegmentById)
                             .flatMap(Optional::stream)
                             .toList();
 
-                    if (arrivingSegments.isEmpty()) {
+                    if (arrivingDirectionalSegments.isEmpty()) {
                         return Optional.empty();
                     }
-                    return Optional.of(new DestinationAccessibility(
-                            roadSection.getId(),
-                            arrivingSegments.stream().anyMatch(DirectionalSegment::isAccessible)));
+                    return Optional.of(new AccessibilityDestination(
+                            destinationSnapPoint,
+                            arrivingDirectionalSegments));
                 });
     }
 }

@@ -20,8 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSection;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.Accessibility;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityDestination;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityRequest;
-import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.DestinationAccessibility;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.Restrictions;
 import nu.ndw.nls.accessibilitymap.accessibility.core.util.LocationFactory;
 import nu.ndw.nls.accessibilitymap.accessibility.network.dto.NetworkData;
@@ -57,7 +57,7 @@ public class AccessibilityService {
 
     private final AccessibilityDebugger accessibilityDebugger;
 
-    private final DestinationAccessibilityCalculator destinationAccessibilityCalculator;
+    private final AccessibilityDestinationCalculator accessibilityDestinationCalculator;
 
     private final SpeedLimitDataService speedLimitDataService;
 
@@ -142,7 +142,7 @@ public class AccessibilityService {
                 accessibleRoadsSectionsWithoutAppliedRestrictions,
                 accessibleRoadSectionsWithAppliedRestrictions);
 
-        Optional<DestinationAccessibility> destinationAccessibility = destinationAccessibilityCalculator.find(
+        Optional<AccessibilityDestination> accessibilityDestination = accessibilityDestinationCalculator.find(
                 accessibilityRequest,
                 accessibilityNetwork,
                 combinedRestrictions);
@@ -153,7 +153,7 @@ public class AccessibilityService {
                 .collect(Collectors.toMap(DirectionalSegment::getId, Function.identity()));
 
         var reasons = accessibilityReasonService.calculateReasons(
-                destinationAccessibility,
+                accessibilityDestination,
                 directionalSegmentsById,
                 accessibilityNetwork
         );
@@ -163,7 +163,7 @@ public class AccessibilityService {
                 .accessibleRoadSectionsWithAppliedRestrictions(accessibleRoadSectionsWithAppliedRestrictions)
                 .combinedAccessibility(combinedRestrictions)
                 .unroutableRoadSections(unroutableRoadSections)
-                .destinationAccessibility(destinationAccessibility)
+                .destination(accessibilityDestination)
                 .reasons(reasons)
                 .build();
     }

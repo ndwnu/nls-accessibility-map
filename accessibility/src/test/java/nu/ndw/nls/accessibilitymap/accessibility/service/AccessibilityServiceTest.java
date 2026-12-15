@@ -21,8 +21,8 @@ import nu.ndw.nls.accessibilitymap.accessibility.core.dto.Location;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSection;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSectionFragment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.Accessibility;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityDestination;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityRequest;
-import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.DestinationAccessibility;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.Restrictions;
 import nu.ndw.nls.accessibilitymap.accessibility.core.log.LogUtil;
 import nu.ndw.nls.accessibilitymap.accessibility.core.util.LocationFactory;
@@ -120,10 +120,10 @@ class AccessibilityServiceTest {
     private List<AccessibilityReasonGroup> accessibilityReasonGroups;
 
     @Mock
-    private DestinationAccessibilityCalculator destinationAccessibilityCalculator;
+    private AccessibilityDestinationCalculator accessibilityDestinationCalculator;
 
     @Mock
-    private DestinationAccessibility destinationAccessibility;
+    private AccessibilityDestination accessibilityDestination;
 
     @Mock
     private SpeedLimitDataService speedLimitDataService;
@@ -148,7 +148,7 @@ class AccessibilityServiceTest {
                 accessibilityReasonService,
                 accessibilityNetworkProvider,
                 accessibilityDebugger,
-                destinationAccessibilityCalculator,
+                accessibilityDestinationCalculator,
                 speedLimitDataService);
 
         accessibilityRequest = AccessibilityRequest.builder()
@@ -193,8 +193,8 @@ class AccessibilityServiceTest {
                 Set.of(roadSectionRestriction, missingRoadSection)))
                 .thenReturn(combinedRoadSections);
 
-        when(destinationAccessibilityCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
-                .thenReturn(Optional.of(destinationAccessibility));
+        when(accessibilityDestinationCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
+                .thenReturn(Optional.of(accessibilityDestination));
 
         mockCalculateReasons();
 
@@ -212,7 +212,7 @@ class AccessibilityServiceTest {
                     roadSectionRestriction,
                     missingRoadSection);
             assertThat(accessibility.unroutableRoadSections()).containsExactlyInAnyOrder(missingRoadSection);
-            assertThat(accessibility.destinationAccessibility()).contains(destinationAccessibility);
+            assertThat(accessibility.destination()).contains(accessibilityDestination);
             assertThat(accessibility.reasons()).isEqualTo(accessibilityReasonGroups);
 
             loggerExtension.containsLog(Level.INFO, "Calculating accessibility for key=value");
@@ -253,8 +253,8 @@ class AccessibilityServiceTest {
                 Set.of(roadSectionRestriction)))
                 .thenReturn(combinedRoadSections);
 
-        when(destinationAccessibilityCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
-                .thenReturn(Optional.of(destinationAccessibility));
+        when(accessibilityDestinationCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
+                .thenReturn(Optional.of(accessibilityDestination));
 
         mockCalculateReasons();
 
@@ -268,7 +268,7 @@ class AccessibilityServiceTest {
             assertThat(accessibility.accessibleRoadsSectionsWithoutAppliedRestrictions()).containsExactlyInAnyOrder(roadSectionNoRestriction);
             assertThat(accessibility.accessibleRoadSectionsWithAppliedRestrictions()).containsExactlyInAnyOrder(roadSectionRestriction);
             assertThat(accessibility.unroutableRoadSections()).isEmpty();
-            assertThat(accessibility.destinationAccessibility()).contains(destinationAccessibility);
+            assertThat(accessibility.destination()).contains(accessibilityDestination);
             assertThat(accessibility.reasons()).isEqualTo(accessibilityReasonGroups);
 
             loggerExtension.containsLog(Level.INFO, "Calculating accessibility for key=value");
@@ -310,7 +310,7 @@ class AccessibilityServiceTest {
                 Set.of(roadSectionRestriction, missingRoadSection)))
                 .thenReturn(combinedRoadSections);
 
-        when(destinationAccessibilityCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
+        when(accessibilityDestinationCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
                 .thenReturn(Optional.empty());
 
         try (var logUtilStaticMock = Mockito.mockStatic(LogUtil.class)) {
@@ -327,7 +327,7 @@ class AccessibilityServiceTest {
                     roadSectionRestriction,
                     missingRoadSection);
             assertThat(accessibility.unroutableRoadSections()).containsExactlyInAnyOrder(missingRoadSection);
-            assertThat(accessibility.destinationAccessibility()).isEmpty();
+            assertThat(accessibility.destination()).isEmpty();
             assertThat(accessibility.reasons()).isEmpty();
 
             loggerExtension.containsLog(Level.INFO, "Calculating accessibility for key=value");
@@ -354,7 +354,7 @@ class AccessibilityServiceTest {
                 .build()));
 
         when(accessibilityReasonService.calculateReasons(
-                Optional.of(destinationAccessibility),
+                Optional.of(accessibilityDestination),
                 Map.of(
                         100, directionalSegmentRoadSectionDestination,
                         101, directionalSegmentRoadSectionCombined),

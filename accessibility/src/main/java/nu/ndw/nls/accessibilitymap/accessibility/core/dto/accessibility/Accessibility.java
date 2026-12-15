@@ -15,7 +15,7 @@ public record Accessibility(
         Collection<RoadSection> accessibleRoadSectionsWithAppliedRestrictions,
         Collection<RoadSection> combinedAccessibility,
         Collection<RoadSection> unroutableRoadSections,
-        Optional<DestinationAccessibility> destinationAccessibility,
+        Optional<AccessibilityDestination> destination,
         List<AccessibilityReasonGroup> reasons) {
 
 }

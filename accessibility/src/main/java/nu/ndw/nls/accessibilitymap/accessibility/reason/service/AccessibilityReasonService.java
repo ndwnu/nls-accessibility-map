@@ -13,12 +13,11 @@ import com.graphhopper.storage.index.Snap;
 import com.graphhopper.util.PMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
-import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.DestinationAccessibility;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityDestination;
 import nu.ndw.nls.accessibilitymap.accessibility.network.dto.NwbNetworkData;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.dto.AccessibilityReasonGroup;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.graphhopper.PathsToReasonsMapper;
@@ -36,37 +35,33 @@ public class AccessibilityReasonService {
 
     @SuppressWarnings("java:S3553")
     public List<AccessibilityReasonGroup> calculateReasons(
-            Optional<DestinationAccessibility> destinationAccessibility,
+            Optional<AccessibilityDestination> accessibilityDestination,
             Map<Integer, DirectionalSegment> directionalSegmentsById,
             AccessibilityNetwork accessibilityNetwork
     ) {
-        if (destinationAccessibility.map(DestinationAccessibility::accessibleInAnyDirection).orElse(true)) {
+        if (accessibilityDestination.map(AccessibilityDestination::accessibleInAnyDirection).orElse(true)) {
             return List.of();
         }
 
-        return calculateReasons(directionalSegmentsById, accessibilityNetwork);
+        return calculateReasons(directionalSegmentsById, accessibilityNetwork, accessibilityDestination.get());
     }
 
     @SuppressWarnings("java:S1941")
     private List<AccessibilityReasonGroup> calculateReasons(
             Map<Integer, DirectionalSegment> directionalSegmentsById,
-            AccessibilityNetwork accessibilityNetwork
+            AccessibilityNetwork accessibilityNetwork,
+            AccessibilityDestination accessibilityDestination
     ) {
         Stopwatch stopwatch = Stopwatch.createStarted();
 
         Snap from = accessibilityNetwork.getFrom();
-        Snap destination = accessibilityNetwork.getDestination();
-
-        if (Objects.isNull(destination)) {
-            return List.of();
-        }
 
         RoutingAlgorithm router = routingAlgorithmFactory.createAlgo(
                 accessibilityNetwork.getQueryGraph(),
                 accessibilityNetwork.getWeightingOnlyCarAccessible(),
                 createAlgorithmOptions());
 
-        List<Path> routes = router.calcPaths(from.getClosestNode(), destination.getClosestNode()).stream()
+        List<Path> routes = router.calcPaths(from.getClosestNode(), accessibilityDestination.snap().getClosestNode()).stream()
                 .filter(Path::isFound)
                 .toList();
 
