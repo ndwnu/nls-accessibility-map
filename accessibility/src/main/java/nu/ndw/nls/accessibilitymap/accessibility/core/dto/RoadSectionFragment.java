@@ -33,61 +33,28 @@ public class RoadSectionFragment {
     private DirectionalSegment backwardSegment;
 
     public List<DirectionalSegment> getSegments() {
-
         return Stream.of(forwardSegment, backwardSegment)
                 .filter(Objects::nonNull)
                 .toList();
     }
 
     public boolean isAccessibleFromAnySegment() {
-
         return getSegments().stream()
                 .anyMatch(DirectionalSegment::isAccessible);
     }
 
     public boolean isAccessibleFromAllSegments() {
-
         return getSegments().stream()
                 .allMatch(DirectionalSegment::isAccessible);
     }
 
     public boolean isNotAccessibleFromAllSegments() {
-
         return getSegments().stream()
                 .noneMatch(DirectionalSegment::isAccessible);
     }
 
     public boolean isPartiallyAccessible() {
-
         return getSegments().stream().anyMatch(DirectionalSegment::isAccessible)
                && getSegments().stream().anyMatch(directionalSegment -> !directionalSegment.isAccessible());
-    }
-
-    public boolean hasForwardSegment() {
-
-        return Objects.nonNull(forwardSegment);
-    }
-
-    public boolean isForwardAccessible() {
-
-        if (!hasForwardSegment()) {
-            return false;
-        } else {
-            return forwardSegment.isAccessible();
-        }
-    }
-
-    public boolean hasBackwardSegment() {
-
-        return Objects.nonNull(backwardSegment);
-    }
-
-    public boolean isBackwardAccessible() {
-
-        if (!hasBackwardSegment()) {
-            return false;
-        } else {
-            return backwardSegment.isAccessible();
-        }
     }
 }

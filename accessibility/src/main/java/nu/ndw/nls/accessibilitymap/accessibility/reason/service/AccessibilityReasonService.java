@@ -39,18 +39,18 @@ public class AccessibilityReasonService {
             Map<Integer, DirectionalSegment> directionalSegmentsById,
             AccessibilityNetwork accessibilityNetwork
     ) {
-        if (accessibilityDestination.map(AccessibilityDestination::accessibleInAnyDirection).orElse(true)) {
-            return List.of();
-        }
-
-        return calculateReasons(directionalSegmentsById, accessibilityNetwork, accessibilityDestination.get());
+        return accessibilityDestination
+                .filter(destination -> !destination.accessibleInAnyDirection())
+                .map(AccessibilityDestination::snap)
+                .map(snap -> calculateReasons(directionalSegmentsById, accessibilityNetwork, snap))
+                .orElse(List.of());
     }
 
     @SuppressWarnings("java:S1941")
     private List<AccessibilityReasonGroup> calculateReasons(
             Map<Integer, DirectionalSegment> directionalSegmentsById,
             AccessibilityNetwork accessibilityNetwork,
-            AccessibilityDestination accessibilityDestination
+            Snap destination
     ) {
         Stopwatch stopwatch = Stopwatch.createStarted();
 
@@ -61,7 +61,7 @@ public class AccessibilityReasonService {
                 accessibilityNetwork.getWeightingOnlyCarAccessible(),
                 createAlgorithmOptions());
 
-        List<Path> routes = router.calcPaths(from.getClosestNode(), accessibilityDestination.snap().getClosestNode()).stream()
+        List<Path> routes = router.calcPaths(from.getClosestNode(), destination.getClosestNode()).stream()
                 .filter(Path::isFound)
                 .toList();
 

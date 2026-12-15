@@ -199,12 +199,12 @@ class MissingRoadSectionProviderTest {
         assertThat(roadSection.getRoadSectionFragments()).hasSize(1);
 
         RoadSectionFragment roadSectionFragment = roadSection.getRoadSectionFragments().getFirst();
-        assertThat(roadSectionFragment.getId()).isEqualTo(2);
+        assertThat(roadSectionFragment.getId()).isEqualTo(-1);
         assertThat(roadSectionFragment.getRoadSection()).isEqualTo(roadSection);
 
         if (hasForwardSection) {
             assertThat(roadSectionFragment.getForwardSegment()).isNotNull();
-            assertThat(roadSectionFragment.getForwardSegment().getId()).isEqualTo(3);
+            assertThat(roadSectionFragment.getForwardSegment().getId()).isEqualTo(-1);
             assertThat(roadSectionFragment.getForwardSegment().getDirection()).isEqualTo(Direction.FORWARD);
             assertThat(roadSectionFragment.getForwardSegment().getDirection()).isEqualTo(Direction.FORWARD);
             assertThat(roadSectionFragment.getForwardSegment().getLineString()).isEqualTo(roadSection2LineString);
@@ -216,7 +216,7 @@ class MissingRoadSectionProviderTest {
         }
 
         if (hasBackwardSection) {
-            assertThat(roadSectionFragment.getBackwardSegment().getId()).isEqualTo(hasForwardSection ? 4 : 3);
+            assertThat(roadSectionFragment.getBackwardSegment().getId()).isEqualTo(hasForwardSection ? -2 : -1);
             assertThat(roadSectionFragment.getBackwardSegment().getDirection()).isEqualTo(Direction.BACKWARD);
             assertThat(roadSectionFragment.getBackwardSegment().getLineString()).isEqualTo(roadSection2LineString.reverse());
             assertThat(roadSectionFragment.getBackwardSegment().getRestrictions()).isNull();

@@ -193,7 +193,12 @@ class AccessibilityServiceTest {
                 Set.of(roadSectionRestriction, missingRoadSection)))
                 .thenReturn(combinedRoadSections);
 
-        when(accessibilityDestinationCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
+        when(accessibilityDestinationCalculator.find(
+                accessibilityRequest,
+                accessibilityNetwork,
+                Map.of(
+                        100, directionalSegmentRoadSectionDestination,
+                        101, directionalSegmentRoadSectionCombined)))
                 .thenReturn(Optional.of(accessibilityDestination));
 
         mockCalculateReasons();
@@ -253,7 +258,12 @@ class AccessibilityServiceTest {
                 Set.of(roadSectionRestriction)))
                 .thenReturn(combinedRoadSections);
 
-        when(accessibilityDestinationCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
+        when(accessibilityDestinationCalculator.find(
+                accessibilityRequest,
+                accessibilityNetwork,
+                Map.of(
+                        100, directionalSegmentRoadSectionDestination,
+                        101, directionalSegmentRoadSectionCombined)))
                 .thenReturn(Optional.of(accessibilityDestination));
 
         mockCalculateReasons();
@@ -310,7 +320,7 @@ class AccessibilityServiceTest {
                 Set.of(roadSectionRestriction, missingRoadSection)))
                 .thenReturn(combinedRoadSections);
 
-        when(accessibilityDestinationCalculator.find(accessibilityRequest, accessibilityNetwork, combinedRoadSections))
+        when(accessibilityDestinationCalculator.find(accessibilityRequest, accessibilityNetwork, Map.of()))
                 .thenReturn(Optional.empty());
 
         try (var logUtilStaticMock = Mockito.mockStatic(LogUtil.class)) {

@@ -1,10 +1,10 @@
 package nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import com.graphhopper.storage.index.Snap;
 import java.util.List;
-import nu.ndw.nls.accessibilitymap.accessibility.core.dto.Direction;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSection;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSectionFragment;
@@ -20,6 +20,22 @@ class AccessibilityDestinationTest {
 
     @Mock
     private Snap snap;
+
+    @Test
+    void constructor_nullDirectionalSegments() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new AccessibilityDestination(snap, null))
+                .withMessage("A destination needs at least one directional segment");
+    }
+
+    @Test
+    void constructor_noDirectionalSegments() {
+        List<DirectionalSegment> directionalSegments = List.of();
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new AccessibilityDestination(snap, directionalSegments))
+                .withMessage("A destination needs at least one directional segment");
+    }
 
     @ParameterizedTest
     @CsvSource(useHeadersInDisplayName = true, textBlock = """
@@ -40,31 +56,30 @@ class AccessibilityDestinationTest {
     }
 
     @Test
-    void accessibleInAnyDirection_noDirectionalSegments() {
-        AccessibilityDestination accessibilityDestination = new AccessibilityDestination(snap, List.of());
-
-        assertThat(accessibilityDestination.accessibleInAnyDirection()).isFalse();
-    }
-
-    @Test
-    void roadSection() {
-        RoadSection roadSection = RoadSection.builder().id(10L).build();
-        RoadSectionFragment roadSectionFragment = RoadSectionFragment.builder().id(100).roadSection(roadSection).build();
+    void accessibleRoadSections_inaccessibleRoadSections() {
+        RoadSection accessibleRoadSection = RoadSection.builder().id(10L).build();
+        RoadSection partiallyAccessibleRoadSection = RoadSection.builder().id(20L).build();
+        RoadSection inaccessibleRoadSection = RoadSection.builder().id(30L).build();
 
         AccessibilityDestination accessibilityDestination = new AccessibilityDestination(
                 snap,
                 List.of(
-                        DirectionalSegment.builder()
-                                .id(1)
-                                .roadSectionFragment(roadSectionFragment)
-                                .direction(Direction.FORWARD)
-                                .build(),
-                        DirectionalSegment.builder()
-                                .id(2)
-                                .roadSectionFragment(roadSectionFragment)
-                                .direction(Direction.BACKWARD)
-                                .build()));
+                        buildSegment(1, accessibleRoadSection, true),
+                        buildSegment(2, accessibleRoadSection, true),
+                        buildSegment(3, partiallyAccessibleRoadSection, true),
+                        buildSegment(4, partiallyAccessibleRoadSection, false),
+                        buildSegment(5, inaccessibleRoadSection, false)));
 
-        assertThat(accessibilityDestination.roadSection()).isSameAs(roadSection);
+        assertThat(accessibilityDestination.accessibleRoadSections())
+                .containsExactlyInAnyOrder(accessibleRoadSection, partiallyAccessibleRoadSection);
+        assertThat(accessibilityDestination.inaccessibleRoadSections()).containsExactly(inaccessibleRoadSection);
+    }
+
+    private static DirectionalSegment buildSegment(int id, RoadSection roadSection, boolean accessible) {
+        return DirectionalSegment.builder()
+                .id(id)
+                .accessible(accessible)
+                .roadSectionFragment(RoadSectionFragment.builder().id(id * 100).roadSection(roadSection).build())
+                .build();
     }
 }

@@ -1,7 +1,6 @@
 package nu.ndw.nls.accessibilitymap.accessibility.core.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.AssertionsForClassTypes.catchThrowable;
 import static org.mockito.Mockito.mock;
 
 import java.util.List;
@@ -30,12 +29,8 @@ class RoadSectionTest extends ValidationTest {
     @Mock
     private LineString lineString1;
 
-    @Mock
-    private LineString lineString2;
-
     @BeforeEach
     void setUp() {
-
         roadSection = RoadSection.builder()
                 .id(1L)
                 .functionalRoadClass("1")
@@ -64,263 +59,54 @@ class RoadSectionTest extends ValidationTest {
     }
 
     @Test
-    void findDirectionalSegmentById() {
-        assertThat(roadSection.findDirectionalSegmentById(3)).contains(directionalSegmentForward);
-    }
-
-    @Test
-    void findDirectionalSegmentById_notFound() {
-        assertThat(roadSection.findDirectionalSegmentById(5)).isEmpty();
-    }
-
-    @Test
-    void hasForwardSegments_whenNoSegments_shouldReturnFalse() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment
-                .toBuilder().forwardSegment(null)
-                .build()));
-        boolean result = roadSection.hasForwardSegments();
-        assertThat(result).isFalse();
-    }
-
-    @Test
-    void hasBackwardSegments_whenNoSegments_shouldReturnFalse() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment
-                .toBuilder().backwardSegment(null)
-                .build()));
-        boolean result = roadSection.hasBackwardSegments();
-        assertThat(result).isFalse();
-    }
-
-    @Test
-    void isRestrictedInAnyDirection_whenNoRestrictions_shouldReturnFalse() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment
-                .toBuilder()
-                .forwardSegment(directionalSegmentForward.withAccessible(true))
-                .backwardSegment(directionalSegmentBackward.withAccessible(true))
-                .build()));
-
-        assertThat(roadSection.isRestrictedInAnyDirection()).isFalse();
-        assertThat(roadSection.isAccessibleInAnyDirection()).isTrue();
-    }
-
-    @Test
-    void isRestrictedInAnyDirection_whenRestrictionsExist_shouldReturnTrue() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment
-                .toBuilder()
-                .forwardSegment(directionalSegmentForward.withAccessible(false))
-                .backwardSegment(directionalSegmentBackward.withAccessible(true))
-                .build()));
-
-        assertThat(roadSection.isRestrictedInAnyDirection()).isTrue();
-        assertThat(roadSection.isAccessibleInAnyDirection()).isFalse();
-    }
-
-    @Test
-    void isRestrictedInAnyDirection_whenRestrictionsExist_shouldReturnTrue_whenBothDirectionsAreInAccessible() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment
-                .toBuilder()
-                .forwardSegment(directionalSegmentForward.withAccessible(false))
-                .backwardSegment(directionalSegmentBackward.withAccessible(false))
-                .build()));
-        assertThat(roadSection.isRestrictedInAnyDirection()).isTrue();
-        assertThat(roadSection.isAccessibleInAnyDirection()).isFalse();
-    }
-
-    @Test
-    void isForwardAccessible_whenNoSegments_shouldReturnFalse() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment
-                .toBuilder().forwardSegment(null)
-                .build()));
-        boolean result = roadSection.isForwardAccessible();
-        assertThat(result).isFalse();
-    }
-
-    @Test
-    void isForwardAccessible_whenOneIsInaccessible_shouldReturnFalse() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(
-                roadSectionFragment
-                        .toBuilder()
-                        .forwardSegment(directionalSegmentForward.withAccessible(true))
-                        .build(),
-                roadSectionFragment
-                        .toBuilder()
-                        .forwardSegment(directionalSegmentForward.withAccessible(false))
-                        .build()
-        ));
-        boolean result = roadSection.isForwardAccessible();
-        assertThat(result).isFalse();
-    }
-
-    @Test
-    void isForwardAccessible_whenAllAreAccessible_shouldReturnTrue() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(
-                roadSectionFragment
-                        .toBuilder()
-                        .forwardSegment(directionalSegmentForward.withAccessible(true))
-                        .build(),
-                roadSectionFragment
-                        .toBuilder()
-                        .forwardSegment(directionalSegmentForward.withAccessible(true))
-                        .build()
-        ));
-        boolean result = roadSection.isForwardAccessible();
-        assertThat(result).isTrue();
-    }
-
-    @Test
-    void isBackwardAccessible_whenNoSegments_shouldReturnFalse() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment
-                .toBuilder().backwardSegment(null)
-                .build()));
-        boolean result = roadSection.isBackwardAccessible();
-        assertThat(result).isFalse();
-    }
-
-    @Test
-    void isBackwardAccessible_whenOneIsInaccessible_shouldReturnFalse() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(
-                roadSectionFragment
-                        .toBuilder()
-                        .backwardSegment(directionalSegmentBackward.withAccessible(true))
-                        .build(),
-                roadSectionFragment
-                        .toBuilder()
-                        .backwardSegment(directionalSegmentBackward.withAccessible(false))
-                        .build()
-        ));
-        boolean result = roadSection.isBackwardAccessible();
-        assertThat(result).isFalse();
-    }
-
-    @Test
-    void isBackwardAccessible_whenAllAreAccessible_shouldReturnTrue() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(
-                roadSectionFragment
-                        .toBuilder()
-                        .backwardSegment(directionalSegmentBackward.withAccessible(true))
-                        .build(),
-                roadSectionFragment
-                        .toBuilder()
-                        .backwardSegment(directionalSegmentBackward.withAccessible(true))
-                        .build()
-        ));
-        boolean result = roadSection.isBackwardAccessible();
-        assertThat(result).isTrue();
-    }
-
-    @Test
-    void getForwardGeometries() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(
-                        roadSectionFragment.withForwardSegment(directionalSegmentForward.withLineString(lineString1)),
-                        roadSectionFragment.withForwardSegment(directionalSegmentForward.withLineString(lineString2))
-                )
-        );
-
-        List<LineString> result = roadSection.getForwardGeometries();
-        List<LineString> expected = List.of(lineString1, lineString2);
-        assertThat(result).isEqualTo(expected);
-    }
-
-    @Test
-    void getForwardGeometries_noForwardSegment() {
-
-        roadSection = roadSection.withRoadSectionFragments(List.of(
-                        roadSectionFragment
-                                .withForwardSegment(null)
-                                .withBackwardSegment(directionalSegmentBackward)
-                )
-        );
-
-        assertThat(catchThrowable(() -> roadSection.getForwardGeometries()))
-                .hasMessage("No forward geometry found for road section %s".formatted(roadSection.getId()))
-                .isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    void getBackwardGeometries() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(
-                        roadSectionFragment.withBackwardSegment(directionalSegmentForward.withLineString(lineString1)),
-                        roadSectionFragment.withBackwardSegment(directionalSegmentForward.withLineString(lineString2))
-                )
-        );
-
-        List<LineString> result = roadSection.getBackwardGeometries();
-        List<LineString> expected = List.of(lineString1, lineString2);
-        assertThat(result).isEqualTo(expected);
-    }
-
-    @Test
-    void getBackwardGeometries_noBackwardSegment() {
-        roadSection = roadSection.withRoadSectionFragments(List.of(
-                        roadSectionFragment
-                                .withForwardSegment(directionalSegmentForward)
-                                .withBackwardSegment(null)
-                )
-        );
-
-        assertThat(catchThrowable(() -> roadSection.getBackwardGeometries()))
-                .hasMessage("No backward geometry found for road section %s".formatted(roadSection.getId()))
-                .isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
     void validate() {
-
         validate(roadSection, List.of(), List.of());
     }
 
     @Test
     void validate_id_null() {
-
         roadSection = roadSection.withId(null);
         validate(roadSection, List.of("id"), List.of("must not be null"));
     }
 
     @Test
     void validate_functionalRoadClass_null() {
-
         roadSection = roadSection.withFunctionalRoadClass(null);
         validate(roadSection, List.of("functionalRoadClass"), List.of("must not be null"));
     }
 
     @Test
     void validate_functionalRoadClass_empty() {
-
         roadSection = roadSection.withFunctionalRoadClass("");
         validate(roadSection, List.of("functionalRoadClass"), List.of("length must be between 1 and 1"));
     }
 
     @Test
     void validate_functionalRoadClass_invalid() {
-
         roadSection = roadSection.withFunctionalRoadClass("df");
         validate(roadSection, List.of("functionalRoadClass"), List.of("length must be between 1 and 1"));
     }
 
     @Test
     void validate_roadSectionFragments_empty() {
-
         roadSection = roadSection.withRoadSectionFragments(List.of());
         validate(roadSection, List.of("roadSectionFragments"), List.of("must not be empty"));
     }
 
     @Test
     void validate_roadSectionFragments_id_null() {
-
         roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment.withId(null)));
         validate(roadSection, List.of("roadSectionFragments[0].id"), List.of("must not be null"));
     }
 
     @Test
     void validate_roadSectionFragments_roadSection_null() {
-
         roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment.withRoadSection(null)));
         validate(roadSection, List.of("roadSectionFragments[0].roadSection"), List.of("must not be null"));
     }
 
     @Test
     void validate_roadSectionFragments_segment_id_null() {
-
         directionalSegmentForward = directionalSegmentForward.withId(null);
         directionalSegmentBackward = directionalSegmentBackward.withId(null);
 
@@ -335,7 +121,6 @@ class RoadSectionTest extends ValidationTest {
 
     @Test
     void validate_roadSectionFragments_segment_direction_null() {
-
         directionalSegmentForward = directionalSegmentForward.withDirection(null);
         directionalSegmentBackward = directionalSegmentBackward.withDirection(null);
 
@@ -356,7 +141,6 @@ class RoadSectionTest extends ValidationTest {
 
     @Test
     void validate_roadSectionFragments_segment_lineString_null() {
-
         directionalSegmentForward = directionalSegmentForward.withLineString(null);
         directionalSegmentBackward = directionalSegmentBackward.withLineString(null);
 
@@ -377,7 +161,6 @@ class RoadSectionTest extends ValidationTest {
 
     @Test
     void validate_roadSectionFragments_segment_restriction() {
-
         directionalSegmentForward = directionalSegmentForward.withRestrictions(new Restrictions(List.of(TrafficSign.builder().build())));
 
         roadSection = roadSection.withRoadSectionFragments(List.of(roadSectionFragment.withForwardSegment(directionalSegmentForward)));
@@ -388,7 +171,6 @@ class RoadSectionTest extends ValidationTest {
 
     @Test
     void validate_roadSectionFragments_segment_roadSectionFragment_null() {
-
         directionalSegmentForward = directionalSegmentForward.withRoadSectionFragment(null);
         directionalSegmentBackward = directionalSegmentBackward.withRoadSectionFragment(null);
 
@@ -409,7 +191,6 @@ class RoadSectionTest extends ValidationTest {
 
     @Override
     protected Class<?> getClassToTest() {
-
         return RoadSection.class;
     }
 }

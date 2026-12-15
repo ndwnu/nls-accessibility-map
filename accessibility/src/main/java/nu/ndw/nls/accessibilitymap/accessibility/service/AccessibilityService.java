@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -25,6 +26,7 @@ import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.Accessib
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.Restrictions;
 import nu.ndw.nls.accessibilitymap.accessibility.core.util.LocationFactory;
 import nu.ndw.nls.accessibilitymap.accessibility.network.dto.NetworkData;
+import nu.ndw.nls.accessibilitymap.accessibility.reason.dto.AccessibilityReasonGroup;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.service.AccessibilityReasonService;
 import nu.ndw.nls.accessibilitymap.accessibility.restriction.RestrictionService;
 import nu.ndw.nls.accessibilitymap.accessibility.service.debug.AccessibilityDebugger;
@@ -66,7 +68,6 @@ public class AccessibilityService {
             @Valid NetworkData networkData,
             @Valid AccessibilityRequest accessibilityRequest
     ) throws AccessibilityException {
-
         accessibilityDebugger.writeDebug(accessibilityRequest);
 
         log.info("Calculating accessibility for {}", keyValueJson(ACCESSIBILITY_REQUEST, accessibilityRequest));
@@ -134,7 +135,6 @@ public class AccessibilityService {
             Collection<RoadSection> unroutableRoadSections,
             AccessibilityNetwork accessibilityNetwork
     ) {
-
         accessibleRoadsSectionsWithoutAppliedRestrictions.addAll(unroutableRoadSections);
         accessibleRoadSectionsWithAppliedRestrictions.addAll(unroutableRoadSections);
 
@@ -142,17 +142,17 @@ public class AccessibilityService {
                 accessibleRoadsSectionsWithoutAppliedRestrictions,
                 accessibleRoadSectionsWithAppliedRestrictions);
 
-        Optional<AccessibilityDestination> accessibilityDestination = accessibilityDestinationCalculator.find(
-                accessibilityRequest,
-                accessibilityNetwork,
-                combinedRestrictions);
-
         Map<Integer, DirectionalSegment> directionalSegmentsById = combinedRestrictions.stream()
                 .flatMap(roadSection -> roadSection.getRoadSectionFragments().stream())
                 .flatMap(roadSectionFragment -> roadSectionFragment.getSegments().stream())
                 .collect(Collectors.toMap(DirectionalSegment::getId, Function.identity()));
 
-        var reasons = accessibilityReasonService.calculateReasons(
+        Optional<AccessibilityDestination> accessibilityDestination = accessibilityDestinationCalculator.find(
+                accessibilityRequest,
+                accessibilityNetwork,
+                directionalSegmentsById);
+
+        List<AccessibilityReasonGroup> reasons = accessibilityReasonService.calculateReasons(
                 accessibilityDestination,
                 directionalSegmentsById,
                 accessibilityNetwork

@@ -4,6 +4,7 @@ import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.mockito.Mockito.when;
 
 import com.graphhopper.storage.index.Snap;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -73,7 +74,6 @@ class AccessibilityResponseGeoJsonMapperV2Test {
 
     @BeforeEach
     void setUp() {
-
         jsonMapper = new JsonMapper();
 
         roadSectionAccessible = buildRoadSection(1, true, true);
@@ -96,7 +96,6 @@ class AccessibilityResponseGeoJsonMapperV2Test {
             "null"
     }, nullValues = "null")
     void map(Boolean includeAccessibleAndInAccessibleRoadSections) throws JacksonException {
-
         Accessibility accessibility = Accessibility.builder()
                 .destination(Optional.of(accessibilityDestinationAccessible))
                 .combinedAccessibility(List.of(
@@ -264,7 +263,6 @@ class AccessibilityResponseGeoJsonMapperV2Test {
             "null"
     }, nullValues = "null")
     void map_effectivelyAccessible_defaultBehavior(Boolean effectivelyAccessible) throws JacksonException {
-
         Accessibility accessibility = Accessibility.builder()
                 .destination(Optional.of(accessibilityDestinationAccessible))
                 .combinedAccessibility(List.of(
@@ -426,7 +424,6 @@ class AccessibilityResponseGeoJsonMapperV2Test {
 
     @Test
     void map_effectivelyAccessible_enabled() throws JacksonException {
-
         Accessibility accessibility = Accessibility.builder()
                 .destination(Optional.of(accessibilityDestinationAccessible))
                 .combinedAccessibility(List.of(
@@ -587,9 +584,49 @@ class AccessibilityResponseGeoJsonMapperV2Test {
                 """);
     }
 
+    @ParameterizedTest
+    @CsvSource(useHeadersInDisplayName = true, textBlock = """
+            road section a id, road section a accessible, road section b id, road section b accessible, expected road section id
+            7,                 true,                      4,                 true,                      4
+            4,                 true,                      7,                 true,                      4
+            7,                 true,                      4,                 false,                     7
+            4,                 false,                     7,                 true,                      7
+            7,                 false,                     4,                 false,                     4
+            """)
+    void map_destinationOnMultipleRoadSections_selectsRoadSectionId(
+            long roadSectionAId,
+            boolean roadSectionAAccessible,
+            long roadSectionBId,
+            boolean roadSectionBAccessible,
+            long expectedRoadSectionId) throws JacksonException {
+        List<DirectionalSegment> segments = new ArrayList<>();
+        segments.addAll(buildRoadSection(roadSectionAId, roadSectionAAccessible, roadSectionAAccessible)
+                .getRoadSectionFragments().getFirst().getSegments());
+        segments.addAll(buildRoadSection(roadSectionBId, roadSectionBAccessible, roadSectionBAccessible)
+                .getRoadSectionFragments().getFirst().getSegments());
+
+        Accessibility accessibility = Accessibility.builder()
+                .destination(Optional.of(new AccessibilityDestination(destinationSnap, segments)))
+                .combinedAccessibility(List.of())
+                .build();
+
+        AccessibilityRequestJson accessibilityRequestJson = AccessibilityRequestJson.builder()
+                .destination(LocationJson.builder()
+                        .latitude(5.34d)
+                        .longitude(4.45d)
+                        .build())
+                .build();
+
+        AccessibilityResponseGeoJsonJson geoJsonResponse = accessibilityResponseGeoJsonMapperV2.map(
+                accessibilityRequestJson,
+                accessibility);
+
+        assertThatJson(jsonMapper.writeValueAsString(geoJsonResponse))
+                .node("features[0].properties.roadSectionId").isEqualTo(expectedRoadSectionId);
+    }
+
     @Test
     void map_destinationInaccessible() throws JacksonException {
-
         when(accessibilityReasonsJsonMapperV2.map(reasons)).thenReturn(List.of(List.of(VehicleTypeReasonJson.builder()
                 .type(TypeEnum.VEHICLE_TYPE_REASON)
                 .unitSymbol(ReasonUnitSymbolJson.ENUM)
@@ -744,7 +781,6 @@ class AccessibilityResponseGeoJsonMapperV2Test {
 
     @Test
     void map_onlyAccessible() throws JacksonException {
-
         Accessibility accessibility = Accessibility.builder()
                 .destination(Optional.of(accessibilityDestinationInaccessible))
                 .combinedAccessibility(List.of(roadSectionAccessible, roadSectionInaccessible, destinationRoadSectionInAccessible))
@@ -816,7 +852,6 @@ class AccessibilityResponseGeoJsonMapperV2Test {
 
     @Test
     void map_onlyInaccessible() throws JacksonException {
-
         Accessibility accessibility = Accessibility.builder()
                 .destination(Optional.of(accessibilityDestinationAccessible))
                 .combinedAccessibility(List.of(roadSectionAccessible, roadSectionInaccessible, destinationRoadSectionAccessible))
@@ -893,7 +928,6 @@ class AccessibilityResponseGeoJsonMapperV2Test {
             "false, false",
     })
     void map_noDestination(boolean hasAccessibilityRoadSection, boolean hasRequestDestination) throws JacksonException {
-
         Accessibility accessibility = Accessibility.builder()
                 .destination(hasAccessibilityRoadSection ? Optional.of(accessibilityDestinationAccessible) : Optional.empty())
                 .combinedAccessibility(List.of(roadSectionAccessible, roadSectionInaccessible, destinationRoadSectionAccessible))
@@ -1055,9 +1089,7 @@ class AccessibilityResponseGeoJsonMapperV2Test {
                         new Coordinate[]{
                                 new Coordinate(2, 3, 0),
                                 new Coordinate(1, 2, 0)
-                        })
-
-                )
+                        }))
                 .withDelayInMilliSecondsBecauseOfRestrictions(24);
 
         roadSectionFragment.setForwardSegment(directionalSegmentForward);

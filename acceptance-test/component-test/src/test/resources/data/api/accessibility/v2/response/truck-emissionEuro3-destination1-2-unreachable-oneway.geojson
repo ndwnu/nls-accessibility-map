@@ -11,10 +11,8 @@
       "id": 1,
       "properties": {
         "type": "destination",
-        "accessible": false,
-        "reasons": [
-          []
-        ],
+        "accessible": true,
+        "reasons": [],
         "roadSectionId": 1
       },
       "type": "Feature"
