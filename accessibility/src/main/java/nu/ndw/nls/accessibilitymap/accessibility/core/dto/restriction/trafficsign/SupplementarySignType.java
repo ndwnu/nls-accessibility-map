@@ -89,6 +89,7 @@ public enum SupplementarySignType {
     OB309("OB309", "License plate: XXX-XX-X"),
     OB310("OB310", "Parking prohibited during period"),
     OB311("OB311", "Repeated sign"),
+    OB312("OB312", "Bicycle street"),
     OB313("OB313", "Raised carriageway separation"),
     OB320("OB320", "Text: school zone"),
     OB401("OB401", "Distance indication: 400m"),
@@ -105,6 +106,7 @@ public enum SupplementarySignType {
     OB620("OB620", "Lane offset"),
     OB621("OB621", "Raised carriageway separation"),
     OB627("OB627", "Movable obstacle"),
+    OB704("OB704", "Stop with distance indication"),
     OB711("OB711", "Priority intersection"),
     OB711L("OB711l", "Priority intersection, left"),
     OB711R("OB711r", "Priority intersection, right"),
@@ -116,6 +118,13 @@ public enum SupplementarySignType {
     OB713R("OB713r", "Priority road, side street right"),
     OB719("OB719", "Peak-hour lane open"),
     OB720("OB720", "Plus lane open"),
+    OB1000("OB1000", "SOS, fire extinguisher and phone"),
+    OB1001("OB1001", "Fire extinguisher"),
+    OB1002("OB1002", "SOS and phone"),
+    OB_LL_TEXT("OB_LL_TEXT", "Loading and unloading"),
+    OB_LL_TEXT_EXCLUDING("OB_LL_TEXT_EXCLUDING", "Loading and unloading excepted"),
+    OB_LL_ICON("OB_LL_ICON", "Loading and unloading (icon)"),
+    OB_LL_ICON_EXCLUDING("OB_LL_ICON_EXCLUDING", "Loading and unloading excepted (icon)"),
     OTHER("OTHER", "Free text: soft verge");
 
     private static final Set<SupplementarySignType> PRE_ANNOUNCEMENTS = EnumSet.of(OB401, OB411, OB501L, OB501R);

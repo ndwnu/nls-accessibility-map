@@ -9,8 +9,8 @@ import nu.ndw.nls.accessibilitymap.accessibility.core.dto.emission.EmissionZone;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.TransportConditions;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.TransportRestrictions;
 import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.emission.EmissionZoneMapper;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsDtoV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsV5Json;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -35,16 +35,16 @@ class TransportRestrictionMapperTest {
     private EmissionZone emissionZone;
 
     @Mock
-    private ConditionPropertiesDtoV5Json restrictionConditionPropertiesDtoV5Json;
+    private ConditionPropertiesV5Json restrictionConditionPropertiesV5Json;
 
     @Mock
     private TransportConditions restrictionTransportConditions;
 
     @Mock
-    private ConditionPropertiesDtoV5Json exemptionConditionPropertiesDtoV5JsonA;
+    private ConditionPropertiesV5Json exemptionConditionPropertiesV5JsonA;
 
     @Mock
-    private ConditionPropertiesDtoV5Json exemptionConditionPropertiesDtoV5JsonB;
+    private ConditionPropertiesV5Json exemptionConditionPropertiesV5JsonB;
 
     @Mock
     private TransportConditions exemptionTransportConditionsA;
@@ -55,14 +55,14 @@ class TransportRestrictionMapperTest {
     @Test
     void map() {
         when(emissionZoneMapper.map(TRAFFIC_REGULATION_ORDER_ID)).thenReturn(emissionZone);
-        when(transportConditionsMapper.map(restrictionConditionPropertiesDtoV5Json)).thenReturn(restrictionTransportConditions);
-        when(transportConditionsMapper.map(exemptionConditionPropertiesDtoV5JsonA)).thenReturn(exemptionTransportConditionsA);
-        when(transportConditionsMapper.map(exemptionConditionPropertiesDtoV5JsonB)).thenReturn(exemptionTransportConditionsB);
+        when(transportConditionsMapper.map(restrictionConditionPropertiesV5Json)).thenReturn(restrictionTransportConditions);
+        when(transportConditionsMapper.map(exemptionConditionPropertiesV5JsonA)).thenReturn(exemptionTransportConditionsA);
+        when(transportConditionsMapper.map(exemptionConditionPropertiesV5JsonB)).thenReturn(exemptionTransportConditionsB);
 
         TransportRestrictions result = transportRestrictionMapper.map(
-                ConditionsDtoV5Json.builder()
-                        .restrictions(restrictionConditionPropertiesDtoV5Json)
-                        .exemptions(List.of(exemptionConditionPropertiesDtoV5JsonA, exemptionConditionPropertiesDtoV5JsonB))
+                ConditionsV5Json.builder()
+                        .restrictions(restrictionConditionPropertiesV5Json)
+                        .exemptions(List.of(exemptionConditionPropertiesV5JsonA, exemptionConditionPropertiesV5JsonB))
                         .build(), TRAFFIC_REGULATION_ORDER_ID);
 
         assertThat(result.restrictions()).isEqualTo(restrictionTransportConditions);
@@ -72,7 +72,7 @@ class TransportRestrictionMapperTest {
 
     @Test
     void map_nullValues() {
-        TransportRestrictions result = transportRestrictionMapper.map(ConditionsDtoV5Json.builder().build(), null);
+        TransportRestrictions result = transportRestrictionMapper.map(ConditionsV5Json.builder().build(), null);
 
         assertThat(result.emissionZone()).isNull();
         assertThat(result.exemptions()).isEmpty();
@@ -82,7 +82,7 @@ class TransportRestrictionMapperTest {
 
     @Test
     void map_emptyEmissionZoneString() {
-        TransportRestrictions result = transportRestrictionMapper.map(ConditionsDtoV5Json.builder().build(), "");
+        TransportRestrictions result = transportRestrictionMapper.map(ConditionsV5Json.builder().build(), "");
 
         assertThat(result.emissionZone()).isNull();
         verifyNoInteractions(emissionZoneMapper);

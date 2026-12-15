@@ -28,6 +28,9 @@ import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.tra
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB08;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB09;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB10;
+import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB1000;
+import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB1001;
+import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB1002;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB101;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB102;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB103;
@@ -62,6 +65,7 @@ import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.tra
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB309;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB310;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB311;
+import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB312;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB313;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB320;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB401;
@@ -94,6 +98,7 @@ import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.tra
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB64;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB65;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB66;
+import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB704;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB711;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB711L;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB711R;
@@ -105,11 +110,15 @@ import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.tra
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB713R;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB719;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB720;
+import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB_LL_ICON;
+import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB_LL_ICON_EXCLUDING;
+import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB_LL_TEXT;
+import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OB_LL_TEXT_EXCLUDING;
 import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType.OTHER;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TextSignDtoV5Json.SignCodeEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ObCodeJson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -119,11 +128,11 @@ class SupplementaryTrafficSignTypeMapperTest {
     private final SupplementaryTrafficSignTypeMapper supplementaryTrafficSignTypeMapper = new SupplementaryTrafficSignTypeMapper();
 
     @ParameterizedTest
-    @EnumSource(SignCodeEnum.class)
-    void map(SignCodeEnum signCodeEnum) {
-        SupplementarySignType expectedResult = mapToSupplementarySignType(signCodeEnum);
+    @EnumSource(ObCodeJson.class)
+    void map(ObCodeJson obCode) {
+        SupplementarySignType expectedResult = mapToSupplementarySignType(obCode);
 
-        assertThat(supplementaryTrafficSignTypeMapper.map(signCodeEnum)).isEqualTo(expectedResult);
+        assertThat(supplementaryTrafficSignTypeMapper.map(obCode)).isEqualTo(expectedResult);
     }
 
     @Test
@@ -131,8 +140,8 @@ class SupplementaryTrafficSignTypeMapperTest {
         assertThat(supplementaryTrafficSignTypeMapper.map(null)).isNull();
     }
 
-    private SupplementarySignType mapToSupplementarySignType(SignCodeEnum signCodeEnum) {
-        return switch (signCodeEnum) {
+    private SupplementarySignType mapToSupplementarySignType(ObCodeJson obCode) {
+        return switch (obCode) {
             case C22_A1 -> C22A1;
             case C22_A2 -> C22A2;
             case C22_A3 -> C22A3;
@@ -211,6 +220,7 @@ class SupplementaryTrafficSignTypeMapperTest {
             case OB309 -> OB309;
             case OB310 -> OB310;
             case OB311 -> OB311;
+            case OB312 -> OB312;
             case OB313 -> OB313;
             case OB320 -> OB320;
             case OB401 -> OB401;
@@ -227,6 +237,7 @@ class SupplementaryTrafficSignTypeMapperTest {
             case OB620 -> OB620;
             case OB621 -> OB621;
             case OB627 -> OB627;
+            case OB704 -> OB704;
             case OB711 -> OB711;
             case OB711L -> OB711L;
             case OB711R -> OB711R;
@@ -238,6 +249,13 @@ class SupplementaryTrafficSignTypeMapperTest {
             case OB713R -> OB713R;
             case OB719 -> OB719;
             case OB720 -> OB720;
+            case OB1000 -> OB1000;
+            case OB1001 -> OB1001;
+            case OB1002 -> OB1002;
+            case OB_LL_TEXT -> OB_LL_TEXT;
+            case OB_LL_TEXT_EXCLUDING -> OB_LL_TEXT_EXCLUDING;
+            case OB_LL_ICON -> OB_LL_ICON;
+            case OB_LL_ICON_EXCLUDING -> OB_LL_ICON_EXCLUDING;
             case OTHER -> OTHER;
         };
     }

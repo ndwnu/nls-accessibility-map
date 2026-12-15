@@ -1,0 +1,54 @@
+openapi: 3.0.3
+
+info:
+  title: Verkeersborden download API v5
+  description: |
+    Public, unauthenticated API for consumers that want to read the current state of all main
+    signs. Unlike the write operations in `main-signs-v5.yaml`, no access token is required.
+  version: "5.0"
+
+servers:
+  - url: https://wegkenmerken.ndw.nu/api
+    description: Production
+  - url: https://wegkenmerken.staging.ndw.nu/api
+    description: Staging
+  - url: https://data.ndw.nu/api
+    description: NDW Data
+
+tags:
+  - name: current-state
+    description: Read the current state of all main signs
+  - name: collections
+    description: Read the coordinate reference systems supported by this API
+
+paths:
+  /rest/static-road-data/traffic-signs/v5/current-state:
+    $ref: './endpoints/current-state.yaml#/get'
+  /rest/static-road-data/traffic-signs/v5/collections:
+    $ref: './endpoints/collections.yaml#/get'
+
+components:
+
+  parameters:
+    AcceptCrs:
+      name: Accept-Crs
+      in: header
+      required: false
+      description: |
+        Coordinate reference system the response geometry should be expressed in.
+        Defaults to WGS84 when omitted.
+      schema:
+        type: string
+        default: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+        enum:
+          - http://www.opengis.net/def/crs/OGC/1.3/CRS84
+          - http://www.opengis.net/def/crs/EPSG/9.9.1/28992
+
+  headers:
+    ContentCrs:
+      description: Coordinate reference system the response geometry is expressed in.
+      schema:
+        type: string
+        enum:
+          - http://www.opengis.net/def/crs/OGC/1.3/CRS84
+          - http://www.opengis.net/def/crs/EPSG/9.9.1/28992

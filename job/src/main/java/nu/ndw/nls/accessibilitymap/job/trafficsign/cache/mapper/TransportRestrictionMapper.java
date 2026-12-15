@@ -9,8 +9,8 @@ import nu.ndw.nls.accessibilitymap.accessibility.core.dto.emission.EmissionZone;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.TransportConditions;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.TransportRestrictions;
 import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.emission.EmissionZoneMapper;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsDtoV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsV5Json;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
@@ -22,14 +22,8 @@ public class TransportRestrictionMapper {
 
     private final EmissionZoneMapper emissionZoneMapper;
 
-    public TransportRestrictions map(ConditionsDtoV5Json conditionsDtoV5Json, String trafficRegulationOrderId) {
-
-        EmissionZone emissionZone;
-        if (StringUtils.isNotBlank(trafficRegulationOrderId)) {
-            emissionZone = emissionZoneMapper.map(trafficRegulationOrderId);
-        } else {
-            emissionZone = null;
-        }
+    public TransportRestrictions map(ConditionsV5Json conditionsDtoV5Json, String trafficRegulationOrderId) {
+        EmissionZone emissionZone = mapEmissionZone(trafficRegulationOrderId);
 
         return TransportRestrictions.builder()
                 .emissionZone(emissionZone)
@@ -38,7 +32,15 @@ public class TransportRestrictionMapper {
                 .build();
     }
 
-    private List<TransportConditions> mapExemptions(List<@Valid ConditionPropertiesDtoV5Json> exemptions) {
+    private EmissionZone mapEmissionZone(String trafficRegulationOrderId) {
+        if (StringUtils.isBlank(trafficRegulationOrderId)) {
+            return null;
+        }
+
+        return emissionZoneMapper.map(trafficRegulationOrderId);
+    }
+
+    private List<TransportConditions> mapExemptions(List<@Valid ConditionPropertiesV5Json> exemptions) {
         if (CollectionUtils.isEmpty(exemptions)) {
             return Collections.emptyList();
         }

@@ -4,7 +4,7 @@ import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.tra
 import static org.assertj.core.api.Assertions.assertThat;
 
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.Category;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json.CategoryEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json.CategoryEnum;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -30,7 +30,5 @@ class CategoryMapperTest {
     @Test
     void getValue() {
         assertThat(LOCAL_TRAFFIC.getValue()).isEqualTo("LocalTraffic");
-
     }
-
 }

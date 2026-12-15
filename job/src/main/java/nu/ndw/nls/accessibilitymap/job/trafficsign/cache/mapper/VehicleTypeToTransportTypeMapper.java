@@ -3,7 +3,7 @@ package nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper;
 import java.util.Collections;
 import java.util.Set;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.TransportType;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json.VehicleTypeEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json.VehicleTypeEnum;
 import org.springframework.stereotype.Component;
 
 @Component

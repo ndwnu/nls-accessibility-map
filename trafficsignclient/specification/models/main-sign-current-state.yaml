@@ -1,0 +1,327 @@
+FeatureV5:
+  type: object
+  description: |
+    A GeoJSON Feature Object representing a main sign as it is currently stored, including
+    everything George derived while processing it.
+  additionalProperties: true
+  required:
+    - type
+    - id
+    - geometry
+    - properties
+  properties:
+    type:
+      type: string
+      enum:
+        - Feature
+      description: |
+        Always present.
+        Always `Feature`.
+    id:
+      type: string
+      format: uuid
+      description: |
+        Always present.
+        Unique identifier of the traffic sign.
+    geometry:
+      $ref: './shared.yaml#/Geometry'
+    properties:
+      $ref: './main-sign-current-state.yaml#/MainSignV5'
+
+MainSignFeatureCollectionV5:
+  type: object
+  description: A GeoJSON FeatureCollection of every main sign currently stored.
+  required:
+    - type
+    - features
+  properties:
+    type:
+      type: string
+      enum:
+        - FeatureCollection
+      description: |
+        Always present.
+        Always `FeatureCollection`.
+    features:
+      type: array
+      description: |
+        Always present, empty when there is nothing to report.
+      items:
+        $ref: './main-sign-current-state.yaml#/FeatureV5'
+
+MainSignV5:
+  type: object
+  description: |
+    Properties of a main sign as it is currently stored, including everything George derived
+    while processing it.
+  additionalProperties: true
+  required:
+    - rvvCode
+    - externalReferences
+    - supplementarySigns
+    - privateProperty
+    - missingRoadSection
+    - conditions
+  properties:
+    rvvCode:
+      type: string
+      description: |
+        Always present.
+        The RVV code of this sign.
+    blackCode:
+      type: string
+      description: |
+        The value displayed on the sign, for example the speed limit on an A1.
+    zoneCode:
+      type: string
+      description: |
+        Whether this sign marks the begin, repeat or end of a zone. `UNKNOWN` only occurs on
+        older signs.
+      enum:
+        - BEGIN
+        - END
+        - REPEAT
+        - UNKNOWN
+    supplementarySigns:
+      type: array
+      description: |
+        Always present, empty when there is nothing to report.
+        Supplementary text signs attached to this sign.
+      items:
+        $ref: './main-sign-current-state.yaml#/SupplementarySignV5'
+    externalReferences:
+      type: array
+      description: |
+        Always present, empty when there is nothing to report.
+        External system references for this sign.
+      items:
+        $ref: './shared.yaml#/ExternalReferenceV5'
+    placement:
+      type: string
+      description: |
+        Whether the sign is placed above or alongside the road.
+    bearing:
+      type: integer
+      format: int32
+      description: |
+        Orientation of the sign in degrees.
+    roadSectionId:
+      type: integer
+      format: int32
+      description: |
+        Identifier of the NWB road section this sign was matched to.
+    countyCode:
+      type: string
+      description: |
+        Present when the sign was matched to a road section.
+        Code of the county containing the road this traffic sign is on
+    countyName:
+      type: string
+      description: |
+        Present when the sign was matched to a road section.
+        Name of the county containing the road this traffic sign is on
+    nwbVersion:
+      type: string
+      format: date
+      description: |
+        Version of the NWB the road section refers to.
+    privateProperty:
+      type: boolean
+      description: |
+        Always present.
+        Whether this sign is located on private property.
+    missingRoadSection:
+      type: boolean
+      description: |
+        Always present.
+        Whether this sign is on a road that is not yet present in NWB.
+    fraction:
+      type: number
+      format: double
+      description: |
+        Present when the sign was matched to a road section.
+        Relative position of the sign along the road section, between 0 and 1.
+    drivingDirection:
+      type: string
+      description: |
+        Present when the sign was matched to a road section, and the direction could be determined
+        based on the bearing and fraction.
+        Driving direction of the road section this sign applies to.
+    conditions:
+      $ref: './main-sign-current-state.yaml#/ConditionsV5'
+    registeredOn:
+      type: string
+      format: date
+      description: |
+        Date this sign was first registered.
+    lastModifiedOn:
+      type: string
+      format: date
+      description: |
+        Date this sign was last modified.
+    removedOn:
+      type: string
+      format: date
+      description: |
+        Date this sign was removed. Absent as long as the sign is in place.
+    placedOn:
+      type: string
+      format: date
+      description: |
+        Date this sign was physically placed.
+    expectedPlacedOn:
+      type: string
+      format: date
+      description: |
+        Date this sign is expected to be placed.
+    expectedRemovedOn:
+      type: string
+      format: date
+      description: |
+        Date this sign is expected to be removed.
+    validatedOn:
+      type: string
+      format: date
+      description: |
+        Date this sign was last validated. Absent when it has never been validated.
+    trafficOrderId:
+      type: string
+      description: |
+        Reference to the published traffic order (verkeersbesluit) this sign is based on.
+    ownerType:
+      type: string
+      description: |
+        Present when the sign has an owner.
+        Type of the road authority that owns this sign.
+    ownerCode:
+      type: string
+      description: |
+        Present when the sign has an owner.
+        Code of the road authority that owns this sign.
+
+SupplementarySignV5:
+  type: object
+  description: A supplementary sign attached to a main sign, as George stores it.
+  additionalProperties: true
+  required:
+    - signCode
+    - externalReferences
+    - index
+  properties:
+    signCode:
+      $ref: './shared.yaml#/ObCode'
+    text:
+      type: string
+      description: |
+        Free text shown on the supplementary sign.
+    openingHours:
+      type: string
+      description: |
+        If applicable for the obCode, the time window in OSM format.
+    index:
+      type: integer
+      format: int32
+      description: |
+        Always present.
+        Position of this supplementary sign relative to the other supplementary signs. 
+        Supplementary signs that are combined in a group have the same index.
+    externalReferences:
+      type: array
+      description: |
+        Always present, empty when there is nothing to report.
+        External system references for this supplementary sign.
+      items:
+        $ref: './shared.yaml#/ExternalReferenceV5'
+
+ConditionsV5:
+  type: object
+  description: The sign's machine-readable legal meaning.
+  additionalProperties: true
+  required:
+    - restrictions
+    - exemptions
+  properties:
+    restrictions:
+      description: |
+        Always present, may be an empty object if there are no restrictions.
+        Contains what is forbidden by this sign.
+      allOf:
+        - $ref: './main-sign-current-state.yaml#/ConditionPropertiesV5'
+    exemptions:
+      type: array
+      description: |
+        Always present, may be an empty array.
+        What is allowed despite the restriction.
+      items:
+        $ref: './main-sign-current-state.yaml#/ConditionPropertiesV5'
+
+ConditionPropertiesV5:
+  type: object
+  description: A set of conditions under which a restriction or exemption applies.
+  additionalProperties: true
+  properties:
+    vehicleType:
+      type: array
+      description: Vehicle types this condition applies to.
+      items:
+        type: string
+        enum:
+          - pedestrian
+          - rider
+          - bicycle
+          - moped
+          - microcar
+          - agriculturalVehicle
+          - car
+          - truck
+          - bus
+          - motorcycle
+          - caravan
+          - trailer
+          - deliveryVan
+          - tram
+          - taxi
+          - all
+          - unknown
+    category:
+      type: array
+      description: Traffic categories this condition applies to.
+      items:
+        type: string
+        enum:
+          - charging
+          - loading
+          - permit
+          - localTraffic
+          - disabledTransport
+          - dangerousSupplies
+    timeValidity:
+      type: string
+      description: Time window for these conditions in OSM format.
+    emissionClass:
+      type: integer
+      format: int32
+      description: Not yet used, will be used later when emission zone signs are mapped.
+    fuelType:
+      type: string
+      description: Not yet used, will be used later when emission zone signs are mapped.
+    axleWeight:
+      type: number
+      format: double
+      description: Max value as filled in by the user in the black code of the traffic sign.
+    height:
+      type: number
+      format: double
+      description: Max value as filled in by the user in the black code of the traffic sign.
+    length:
+      type: number
+      format: double
+      description: Max value as filled in by the user in the black code of the traffic sign.
+    weight:
+      type: number
+      format: double
+      description: Max value as filled in by the user in the black code of the traffic sign.
+    width:
+      type: number
+      format: double
+      description: Max value as filled in by the user in the black code of the traffic sign.

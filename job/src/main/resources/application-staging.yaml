@@ -9,7 +9,7 @@ nu:
     nls:
       accessibilitymap:
         trafficsignclient:
-          currentStateControllerV5:
+          currentState:
             url: https://wegkenmerken.staging.ndw.nu
 
 nls:

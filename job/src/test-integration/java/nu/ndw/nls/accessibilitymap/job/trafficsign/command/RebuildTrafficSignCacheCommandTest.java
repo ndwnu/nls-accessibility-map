@@ -22,8 +22,8 @@ import nu.ndw.nls.accessibilitymap.accessibility.network.NetworkDataService;
 import nu.ndw.nls.accessibilitymap.accessibility.network.dto.NetworkData;
 import nu.ndw.nls.accessibilitymap.accessibility.trafficsign.service.TrafficSignDataService;
 import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.TrafficSignBuilder;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignGeoJsonDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignPropertiesDtoV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.FeatureV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.MainSignV5Json;
 import nu.ndw.nls.accessibilitymap.trafficsignclient.services.TrafficSignService;
 import nu.ndw.nls.routingmapmatcher.network.NetworkGraphHopper;
 import nu.ndw.nls.springboot.test.logging.LoggerExtension;
@@ -54,19 +54,19 @@ class RebuildTrafficSignCacheCommandTest {
     private TrafficSignBuilder trafficSignBuilder;
 
     @Mock
-    private TrafficSignGeoJsonDtoV5Json trafficSignGeoJsonDtoV5Json1;
+    private FeatureV5Json featureV5Json1;
 
     @Mock
-    private TrafficSignGeoJsonDtoV5Json trafficSignGeoJsonDtoV5Json2;
+    private FeatureV5Json featureV5Json2;
 
     @Mock
-    private TrafficSignGeoJsonDtoV5Json trafficSignGeoJsonDtoV5Json3;
+    private FeatureV5Json featureV5Json3;
 
     @Mock
-    private TrafficSignGeoJsonDtoV5Json trafficSignGeoJsonDtoV5Json4;
+    private FeatureV5Json featureV5Json4;
 
     @Mock
-    private TrafficSignPropertiesDtoV5Json trafficSignPropertiesDtoV5Json1;
+    private MainSignV5Json mainSignV5Json1;
 
     @Mock
     private TrafficSign trafficSign1;
@@ -109,11 +109,11 @@ class RebuildTrafficSignCacheCommandTest {
                 Arrays.stream(TrafficSignType.values())
                         .map(TrafficSignType::getRvvCode)
                         .collect(Collectors.toSet())))
-                .thenReturn(List.of(trafficSignGeoJsonDtoV5Json1));
-        when(trafficSignPropertiesDtoV5Json1.getRoadSectionId()).thenReturn(roadSectionId);
-        when(trafficSignGeoJsonDtoV5Json1.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
+                .thenReturn(List.of(featureV5Json1));
+        when(mainSignV5Json1.getRoadSectionId()).thenReturn(roadSectionId);
+        when(featureV5Json1.getProperties()).thenReturn(mainSignV5Json1);
         when(networkData.findGeometryInNetwork(roadSectionId)).thenReturn(Optional.of(lineString));
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json1, lineString, trafficSign1);
+        mockMapperCalls(featureV5Json1, lineString, trafficSign1);
 
         assertThat(new CommandLine(rebuildTrafficSignCacheCommand).execute()).isZero();
 
@@ -129,11 +129,11 @@ class RebuildTrafficSignCacheCommandTest {
                 Arrays.stream(TrafficSignType.values())
                         .map(TrafficSignType::getRvvCode)
                         .collect(Collectors.toSet())))
-                .thenReturn(List.of(trafficSignGeoJsonDtoV5Json1));
-        when(trafficSignPropertiesDtoV5Json1.getRoadSectionId()).thenReturn(roadSectionId);
-        when(trafficSignGeoJsonDtoV5Json1.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
+                .thenReturn(List.of(featureV5Json1));
+        when(mainSignV5Json1.getRoadSectionId()).thenReturn(roadSectionId);
+        when(featureV5Json1.getProperties()).thenReturn(mainSignV5Json1);
         when(networkData.findGeometryInNetwork(roadSectionId)).thenReturn(Optional.of(lineString));
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json1, lineString, trafficSign1);
+        mockMapperCalls(featureV5Json1, lineString, trafficSign1);
 
         assertThat(new CommandLine(rebuildTrafficSignCacheCommand).execute()).isZero();
 
@@ -147,24 +147,24 @@ class RebuildTrafficSignCacheCommandTest {
         when(trafficSignService.getTrafficSigns(Arrays.stream(TrafficSignType.values())
                 .map(TrafficSignType::getRvvCode)
                 .collect(Collectors.toSet()))).thenReturn(List.of(
-                trafficSignGeoJsonDtoV5Json1,
-                trafficSignGeoJsonDtoV5Json2,
-                trafficSignGeoJsonDtoV5Json3,
-                trafficSignGeoJsonDtoV5Json4));
-        when(trafficSignPropertiesDtoV5Json1.getRoadSectionId()).thenReturn(123);
-        when(trafficSignGeoJsonDtoV5Json1.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
-        when(trafficSignGeoJsonDtoV5Json2.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
-        when(trafficSignGeoJsonDtoV5Json3.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
-        when(trafficSignGeoJsonDtoV5Json4.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
+                featureV5Json1,
+                featureV5Json2,
+                featureV5Json3,
+                featureV5Json4));
+        when(mainSignV5Json1.getRoadSectionId()).thenReturn(123);
+        when(featureV5Json1.getProperties()).thenReturn(mainSignV5Json1);
+        when(featureV5Json2.getProperties()).thenReturn(mainSignV5Json1);
+        when(featureV5Json3.getProperties()).thenReturn(mainSignV5Json1);
+        when(featureV5Json4.getProperties()).thenReturn(mainSignV5Json1);
         NetworkGraphHopper networkGraphHopper = Mockito.mock(NetworkGraphHopper.class);
         when(networkDataService.get()).thenReturn(networkData);
         when(networkData.getNetworkGraphHopper()).thenReturn(networkGraphHopper);
         when(networkData.findGeometryInNetwork(123L)).thenReturn(Optional.of(lineString));
 
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json1, lineString, trafficSign1);
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json2, lineString, trafficSign2);
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json3, lineString, trafficSign3);
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json4, lineString, null);
+        mockMapperCalls(featureV5Json1, lineString, trafficSign1);
+        mockMapperCalls(featureV5Json2, lineString, trafficSign2);
+        mockMapperCalls(featureV5Json3, lineString, trafficSign3);
+        mockMapperCalls(featureV5Json4, lineString, null);
 
         assertThat(new CommandLine(rebuildTrafficSignCacheCommand).execute()).isZero();
 
@@ -181,23 +181,23 @@ class RebuildTrafficSignCacheCommandTest {
         when(trafficSignService.getTrafficSigns(Arrays.stream(TrafficSignType.values())
                 .map(TrafficSignType::getRvvCode)
                 .collect(Collectors.toSet()))).thenReturn(List.of(
-                trafficSignGeoJsonDtoV5Json1,
-                trafficSignGeoJsonDtoV5Json2,
-                trafficSignGeoJsonDtoV5Json3,
-                trafficSignGeoJsonDtoV5Json4));
-        when(trafficSignPropertiesDtoV5Json1.getRoadSectionId()).thenReturn(null);
-        when(trafficSignGeoJsonDtoV5Json1.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
-        when(trafficSignGeoJsonDtoV5Json2.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
-        when(trafficSignGeoJsonDtoV5Json3.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
-        when(trafficSignGeoJsonDtoV5Json4.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json1);
+                featureV5Json1,
+                featureV5Json2,
+                featureV5Json3,
+                featureV5Json4));
+        when(mainSignV5Json1.getRoadSectionId()).thenReturn(null);
+        when(featureV5Json1.getProperties()).thenReturn(mainSignV5Json1);
+        when(featureV5Json2.getProperties()).thenReturn(mainSignV5Json1);
+        when(featureV5Json3.getProperties()).thenReturn(mainSignV5Json1);
+        when(featureV5Json4.getProperties()).thenReturn(mainSignV5Json1);
         NetworkGraphHopper networkGraphHopper = Mockito.mock(NetworkGraphHopper.class);
         when(networkDataService.get()).thenReturn(networkData);
         when(networkData.getNetworkGraphHopper()).thenReturn(networkGraphHopper);
 
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json1, null, trafficSign1);
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json2, null, trafficSign2);
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json3, null, trafficSign3);
-        mockMapperCalls(trafficSignGeoJsonDtoV5Json4, null, null);
+        mockMapperCalls(featureV5Json1, null, trafficSign1);
+        mockMapperCalls(featureV5Json2, null, trafficSign2);
+        mockMapperCalls(featureV5Json3, null, trafficSign3);
+        mockMapperCalls(featureV5Json4, null, null);
 
         assertThat(new CommandLine(rebuildTrafficSignCacheCommand).execute()).isZero();
 
@@ -229,11 +229,11 @@ class RebuildTrafficSignCacheCommandTest {
         );
     }
 
-    private void mockMapperCalls(TrafficSignGeoJsonDtoV5Json trafficSignGeoJsonDtoV5Json, LineString lineString, TrafficSign trafficSign) {
+    private void mockMapperCalls(FeatureV5Json featureV5Json, LineString lineString, TrafficSign trafficSign) {
 
         when(trafficSignBuilder.mapFromTrafficSignGeoJsonDto(
                 eq(lineString),
-                eq(trafficSignGeoJsonDtoV5Json),
+                eq(featureV5Json),
                 any(AtomicInteger.class))
         ).thenReturn(Optional.ofNullable(trafficSign));
     }

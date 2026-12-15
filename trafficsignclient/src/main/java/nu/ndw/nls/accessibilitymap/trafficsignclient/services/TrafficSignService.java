@@ -5,9 +5,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.api.v1.CurrentStateControllerV5ApiClient;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignFeatureCollectionV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignGeoJsonDtoV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.api.v1.CurrentStateApiClient;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.FeatureV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.MainSignFeatureCollectionV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignStatusJson;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -15,34 +16,31 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class TrafficSignService {
 
-    private static final String PLACED = "PLACED";
-
-    private final CurrentStateControllerV5ApiClient currentStateControllerV5ApiClient;
+    private final CurrentStateApiClient currentStateApiClient;
 
     @Retry(name = "trafficSign")
-    public List<TrafficSignGeoJsonDtoV5Json> getTrafficSigns(Set<String> rvvCodes) {
+    public List<FeatureV5Json> getTrafficSigns(Set<String> rvvCodes) {
         return findTrafficSignByRvvCodes(rvvCodes.stream()
                 .sorted()
                 .toList());
     }
 
-    private List<TrafficSignGeoJsonDtoV5Json> findTrafficSignByRvvCodes(List<String> rvvCodes) {
-
-        ResponseEntity<TrafficSignFeatureCollectionV5Json> currentStateResponseEntity =
-                currentStateControllerV5ApiClient.getCurrentStateDefault(
+    private List<FeatureV5Json> findTrafficSignByRvvCodes(List<String> rvvCodes) {
+        ResponseEntity<MainSignFeatureCollectionV5Json> currentStateResponseEntity =
+                currentStateApiClient.getCurrentState(
+                    null,
+                    null,
+                    null,
                     null,
                     null,
                     rvvCodes,
                     null,
-                    PLACED,
-                    null,
-                    null,
-                    null,
+                    TrafficSignStatusJson.PLACED,
                     null,
                     null,
                     null);
 
-        TrafficSignFeatureCollectionV5Json body = currentStateResponseEntity.getBody();
+        MainSignFeatureCollectionV5Json body = currentStateResponseEntity.getBody();
         if (body == null) {
             return Collections.emptyList();
         }

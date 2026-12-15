@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import nu.ndw.nls.accessibilitymap.trafficsignclient.TrafficSignClientConfiguration;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignGeoJsonDtoV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.FeatureV5Json;
 import nu.ndw.nls.accessibilitymap.trafficsignclient.services.TrafficSignService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +35,7 @@ import org.wiremock.spring.EnableWireMock;
 @SpringBootTest(classes = TrafficSignServiceRetryTest.FeignTestConfig.class)
 @EnableWireMock
 @TestPropertySource(properties = {
-        "nu.ndw.nls.accessibilitymap.trafficsignclient.currentStateControllerV5.url=http://localhost:${wiremock.server.port}",
+        "nu.ndw.nls.accessibilitymap.trafficsignclient.currentState.url=http://localhost:${wiremock.server.port}",
         "resilience4j.retry.instances.trafficSign.waitDuration=1ms",
         "spring.liquibase.enabled=false",
         "management.datadog.metrics.export.enabled=false"
@@ -68,10 +68,10 @@ class TrafficSignServiceRetryTest {
                                 }
                                 """)));
 
-        List<TrafficSignGeoJsonDtoV5Json> trafficSigns = trafficSignService.getTrafficSigns(Set.of("C7", "C6"));
+        List<FeatureV5Json> trafficSigns = trafficSignService.getTrafficSigns(Set.of("C7", "C6"));
 
         assertThat(trafficSigns)
-                .extracting(TrafficSignGeoJsonDtoV5Json::getId)
+                .extracting(FeatureV5Json::getId)
                 .containsExactly(UUID.fromString("05e7fe7b-2bee-4ba1-8f41-3d2cd156084a"));
         verify(1, getRequestedFor(urlEqualTo(API_ENDPOINT + "?rvvCode=C6&rvvCode=C7&status=PLACED")));
     }
@@ -102,10 +102,10 @@ class TrafficSignServiceRetryTest {
                                 }
                                 """)));
 
-        List<TrafficSignGeoJsonDtoV5Json> trafficSigns = trafficSignService.getTrafficSigns(Set.of("C7", "C6"));
+        List<FeatureV5Json> trafficSigns = trafficSignService.getTrafficSigns(Set.of("C7", "C6"));
 
         assertThat(trafficSigns)
-                .extracting(TrafficSignGeoJsonDtoV5Json::getId)
+                .extracting(FeatureV5Json::getId)
                 .containsExactly(UUID.fromString("05e7fe7b-2bee-4ba1-8f41-3d2cd156084a"));
         verify(2, getRequestedFor(urlEqualTo(API_ENDPOINT + "?rvvCode=C6&rvvCode=C7&status=PLACED")));
     }
