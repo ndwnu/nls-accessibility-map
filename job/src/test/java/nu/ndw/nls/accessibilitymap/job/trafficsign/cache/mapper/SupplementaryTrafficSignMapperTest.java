@@ -5,8 +5,8 @@ import static org.mockito.Mockito.when;
 
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementarySignType;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.SupplementaryTrafficSign;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TextSignDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TextSignDtoV5Json.SignCodeEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ObCodeJson;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.SupplementarySignV5Json;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -25,23 +25,21 @@ class SupplementaryTrafficSignMapperTest {
     private SupplementaryTrafficSignMapper supplementaryTrafficSignMapper;
 
     @Mock
-    private SignCodeEnum signCodeEnum;
+    private ObCodeJson obCode;
 
     @Mock
     private SupplementarySignType supplementarySignType;
 
     @Test
     void map() {
+        when(supplementaryTrafficSignTypeMapper.map(obCode)).thenReturn(supplementarySignType);
 
-        when(supplementaryTrafficSignTypeMapper.map(signCodeEnum)).thenReturn(supplementarySignType);
-
-        SupplementaryTrafficSign trafficSignMappingResult = supplementaryTrafficSignMapper.map(TextSignDtoV5Json.builder()
+        SupplementaryTrafficSign trafficSignMappingResult = supplementaryTrafficSignMapper.map(SupplementarySignV5Json.builder()
                 .text(TEXT)
-                .signCode(signCodeEnum)
+                .signCode(obCode)
                 .build());
 
         assertThat(trafficSignMappingResult.text()).isEqualTo(TEXT);
         assertThat(trafficSignMappingResult.type()).isEqualTo(supplementarySignType);
     }
 }
-

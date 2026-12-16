@@ -1,6 +1,7 @@
 package nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -9,9 +10,9 @@ import nu.ndw.nls.accessibilitymap.accessibility.core.dto.TransportType;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.Category;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.TransportConditions;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.value.Maximum;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json.CategoryEnum;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json.VehicleTypeEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json.CategoryEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json.VehicleTypeEnum;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
@@ -31,7 +32,7 @@ public class TransportConditionsMapper {
 
     private final FuelTypeMapper fuelTypeMapper;
 
-    public TransportConditions map(ConditionPropertiesDtoV5Json conditionPropertiesDtoV5Json) {
+    public TransportConditions map(ConditionPropertiesV5Json conditionPropertiesDtoV5Json) {
         if (conditionPropertiesDtoV5Json == null) {
             return TransportConditions.unrestricted();
         }
@@ -50,7 +51,7 @@ public class TransportConditionsMapper {
                 .build();
     }
 
-    private Set<TransportType> mapToTransportType(Set<VehicleTypeEnum> vehicleTypeEnums) {
+    private Set<TransportType> mapToTransportType(List<VehicleTypeEnum> vehicleTypeEnums) {
         if (CollectionUtils.isEmpty(vehicleTypeEnums)) {
             return Collections.emptySet();
         }
@@ -62,7 +63,7 @@ public class TransportConditionsMapper {
                 .collect(Collectors.toSet());
     }
 
-    private Set<Category> mapToCategories(Set<CategoryEnum> categoryEnums) {
+    private Set<Category> mapToCategories(List<CategoryEnum> categoryEnums) {
         if (CollectionUtils.isEmpty(categoryEnums)) {
             return Collections.emptySet();
         }
@@ -81,5 +82,3 @@ public class TransportConditionsMapper {
         return Maximum.builder().value(maximum * multiplier).build();
     }
 }
-
-

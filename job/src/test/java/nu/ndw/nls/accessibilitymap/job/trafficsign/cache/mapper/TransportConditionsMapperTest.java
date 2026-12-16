@@ -4,16 +4,17 @@ import static nu.ndw.nls.accessibilitymap.accessibility.core.dto.EmissionClass.E
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.EmissionClass;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.FuelType;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.TransportType;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.Category;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsign.TransportConditions;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json.CategoryEnum;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json.VehicleTypeEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json.CategoryEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json.VehicleTypeEnum;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -88,7 +89,6 @@ class TransportConditionsMapperTest {
 
     @Test
     void map() {
-
         when(vehicleTypeToTransportTypeMapper.map(vehicleTypeEnumA)).thenReturn(Set.of(transportTypeA));
         when(vehicleTypeToTransportTypeMapper.map(vehicleTypeEnumB)).thenReturn(Set.of(transportTypeB));
         when(categoryMapper.map(categoryEnumA)).thenReturn(categoryA);
@@ -97,9 +97,9 @@ class TransportConditionsMapperTest {
         when(euroClassificationMapper.map(EMISSION_CLASS_NUMBER)).thenReturn(EMISSION_CLASS);
         when(fuelTypeMapper.map(FUEL_TYPE_STRING)).thenReturn(FUEL_TYPE);
 
-        TransportConditions result = transportConditionsMapper.map(ConditionPropertiesDtoV5Json.builder()
-                .vehicleType(Set.of(vehicleTypeEnumA, vehicleTypeEnumB))
-                .category(Set.of(categoryEnumA, categoryEnumB))
+        TransportConditions result = transportConditionsMapper.map(ConditionPropertiesV5Json.builder()
+                .vehicleType(List.of(vehicleTypeEnumA, vehicleTypeEnumB))
+                .category(List.of(categoryEnumA, categoryEnumB))
                 .timeValidity(TIME_VALIDITY)
                 .emissionClass(EMISSION_CLASS_NUMBER)
                 .fuelType(FUEL_TYPE_STRING)
@@ -129,10 +129,10 @@ class TransportConditionsMapperTest {
 
     @Test
     void map_categories_filterOutNullValues() {
-        HashSet<CategoryEnum> categories = new HashSet<>();
+        List<CategoryEnum> categories = new ArrayList<>();
         categories.add(null);
-        TransportConditions result = transportConditionsMapper.map(ConditionPropertiesDtoV5Json.builder()
-                        .category(categories)
+        TransportConditions result = transportConditionsMapper.map(ConditionPropertiesV5Json.builder()
+                .category(categories)
                 .build());
 
         assertThat(result.categories()).isEmpty();
@@ -145,7 +145,7 @@ class TransportConditionsMapperTest {
 
     @Test
     void map_nullValues() {
-        TransportConditions result = transportConditionsMapper.map(ConditionPropertiesDtoV5Json.builder()
+        TransportConditions result = transportConditionsMapper.map(ConditionPropertiesV5Json.builder()
                 .build());
 
         assertThat(result.transportTypes()).isEmpty();

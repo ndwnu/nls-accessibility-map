@@ -5,9 +5,10 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Set;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.api.v1.CurrentStateControllerV5ApiClient;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignFeatureCollectionV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignGeoJsonDtoV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.api.v1.CurrentStateApiClient;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.FeatureV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.MainSignFeatureCollectionV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignStatusJson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -18,41 +19,39 @@ import org.springframework.http.ResponseEntity;
 @ExtendWith(MockitoExtension.class)
 class TrafficSignServiceTest {
 
-    private static final String PLACED = "PLACED";
-
     @Mock
-    private CurrentStateControllerV5ApiClient currentStateControllerV5ApiClient;
+    private CurrentStateApiClient currentStateApiClient;
 
     @InjectMocks
     private TrafficSignService trafficSignService;
 
     @Mock
-    private ResponseEntity<TrafficSignFeatureCollectionV5Json> currentStateResponseEntity;
+    private ResponseEntity<MainSignFeatureCollectionV5Json> currentStateResponseEntity;
 
     @Mock
-    private TrafficSignFeatureCollectionV5Json trafficSignFeatureCollectionV5Json;
+    private MainSignFeatureCollectionV5Json mainSignFeatureCollectionV5Json;
 
     @Mock
-    private List<TrafficSignGeoJsonDtoV5Json> features;
+    private List<FeatureV5Json> features;
 
     @Test
     void getTrafficSigns() {
-        when(currentStateControllerV5ApiClient.getCurrentStateDefault(
+        when(currentStateApiClient.getCurrentState(
+                null,
+                null,
+                null,
                 null,
                 null,
                 List.of("C4", "C7"),
                 null,
-                PLACED,
-                null,
-                null,
-                null,
+                TrafficSignStatusJson.PLACED,
                 null,
                 null,
                 null)).thenReturn(currentStateResponseEntity);
 
-        when(currentStateResponseEntity.getBody()).thenReturn(trafficSignFeatureCollectionV5Json);
+        when(currentStateResponseEntity.getBody()).thenReturn(mainSignFeatureCollectionV5Json);
 
-        when(trafficSignFeatureCollectionV5Json.getFeatures()).thenReturn(features);
+        when(mainSignFeatureCollectionV5Json.getFeatures()).thenReturn(features);
 
         assertThat(trafficSignService.getTrafficSigns(Set.of("C7", "C4")))
                 .isEqualTo(features);
@@ -60,15 +59,15 @@ class TrafficSignServiceTest {
 
     @Test
     void getTrafficSigns_noBody() {
-        when(currentStateControllerV5ApiClient.getCurrentStateDefault(
+        when(currentStateApiClient.getCurrentState(
+                null,
+                null,
+                null,
                 null,
                 null,
                 List.of("C4", "C7"),
                 null,
-                PLACED,
-                null,
-                null,
-                null,
+                TrafficSignStatusJson.PLACED,
                 null,
                 null,
                 null)).thenReturn(currentStateResponseEntity);

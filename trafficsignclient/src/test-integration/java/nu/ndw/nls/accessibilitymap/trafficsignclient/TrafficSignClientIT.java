@@ -1,23 +1,25 @@
 package nu.ndw.nls.accessibilitymap.trafficsignclient;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json.CategoryEnum;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TextSignDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignGeoJsonDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignPropertiesDtoV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json.CategoryEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.FeatureV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.GeometryJson;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.MainSignV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ObCodeJson;
 import nu.ndw.nls.accessibilitymap.trafficsignclient.services.TrafficSignService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +39,7 @@ import org.wiremock.spring.EnableWireMock;
 @EnableAutoConfiguration
 @EnableWireMock
 @TestPropertySource(properties = {
-        "nu.ndw.nls.accessibilitymap.trafficsignclient.currentStateControllerV5.url: http://localhost:${wiremock.server.port}",})
+        "nu.ndw.nls.accessibilitymap.trafficsignclient.currentState.url: http://localhost:${wiremock.server.port}",})
 class TrafficSignClientIT {
 
     private static final Set<String> rvvCodes = Set.of(
@@ -62,42 +64,41 @@ class TrafficSignClientIT {
 
     @Test
     void getTrafficSigns_correctRvvAndZoneCodes() {
-
         stubFor(get(urlEqualTo("/api/rest/static-road-data/traffic-signs/v5/current-state?%s%s".formatted(
                 rvvCodes.stream()
                         .map("rvvCode=%s&"::formatted)
                         .sorted()
                         .collect(Collectors.joining()),
                 "status=PLACED")))
-                .withHeader(HttpHeaders.ACCEPT, equalTo(MediaType.ALL_VALUE))
+                .withHeader(HttpHeaders.ACCEPT, containing(MediaType.APPLICATION_JSON_VALUE))
                 .willReturn(aResponse().withStatus(HttpStatus.OK.value())
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBody(buildFeatureCollectionResponse())));
 
-        List<TrafficSignGeoJsonDtoV5Json> trafficSigns = trafficSignService.getTrafficSigns(rvvCodes);
+        List<FeatureV5Json> trafficSigns = trafficSignService.getTrafficSigns(rvvCodes);
         assertThat(trafficSigns)
                 .hasSize(1)
-                .satisfies(trafficSignGeoJsonDtoV5Jsons -> {
+                .satisfies(featureV5Jsons -> {
 
                     // Briefly assert the first result
-                    TrafficSignGeoJsonDtoV5Json trafficSignGeoJsonDtoV5Json = trafficSignGeoJsonDtoV5Jsons.getFirst();
-                    TrafficSignPropertiesDtoV5Json trafficSignPropertiesDtoV5 = trafficSignGeoJsonDtoV5Json.getProperties();
-                    ConditionsDtoV5Json conditionsDtoV5 = trafficSignPropertiesDtoV5.getConditions();
+                    FeatureV5Json featureV5Json = featureV5Jsons.getFirst();
+                    MainSignV5Json trafficSignPropertiesDtoV5 = featureV5Json.getProperties();
+                    ConditionsV5Json conditionsDtoV5 = trafficSignPropertiesDtoV5.getConditions();
 
-                    assertThat(trafficSignGeoJsonDtoV5Json.getType()).isEqualTo("Feature");
-                    assertThat(trafficSignGeoJsonDtoV5Json.getId()).hasToString("05e7fe7b-2bee-4ba1-8f41-3d2cd156084a");
-                    assertThat(trafficSignGeoJsonDtoV5Json.getGeometry().getType()).isEqualTo("Point");
-                    assertThat(trafficSignGeoJsonDtoV5Json.getGeometry().getCoordinates()).containsExactly(
-                            6.4712785413943,
-                            52.280951617613);
+                    assertThat(featureV5Json.getType()).isEqualTo(FeatureV5Json.TypeEnum.FEATURE);
+                    assertThat(featureV5Json.getId()).hasToString("05e7fe7b-2bee-4ba1-8f41-3d2cd156084a");
+                    assertThat(featureV5Json.getGeometry().getType()).isEqualTo(GeometryJson.TypeEnum.POINT);
+                    assertThat(featureV5Json.getGeometry().getCoordinates()).containsExactly(
+                            BigDecimal.valueOf(6.4712785413943),
+                            BigDecimal.valueOf(52.280951617613));
                     assertThat(trafficSignPropertiesDtoV5.getExternalReferences()).isEmpty();
-                    assertThat(trafficSignGeoJsonDtoV5Json.getProperties().getRvvCode()).isEqualTo("C12");
+                    assertThat(featureV5Json.getProperties().getRvvCode()).isEqualTo("C12");
                     assertThat(trafficSignPropertiesDtoV5.getZoneCode()).isNull();
                     assertThat(trafficSignPropertiesDtoV5.getSupplementarySigns())
                             .satisfiesExactly(
                                     firstSupplementarySign -> {
                                         assertThat(firstSupplementarySign.getSignCode())
-                                                .isEqualTo(TextSignDtoV5Json.SignCodeEnum.OB254);
+                                                .isEqualTo(ObCodeJson.OB254);
                                         assertThat(firstSupplementarySign.getText())
                                                 .isEqualTo("ma t/m vr van 6-9h en 16-19h");
                                         assertThat(firstSupplementarySign.getOpeningHours())
@@ -107,10 +108,10 @@ class TrafficSignClientIT {
                                     },
                                     secondSupplementarySign -> {
                                         assertThat(secondSupplementarySign.getSignCode())
-                                                .isEqualTo(TextSignDtoV5Json.SignCodeEnum.OTHER);
+                                                .isEqualTo(ObCodeJson.OTHER);
                                         assertThat(secondSupplementarySign.getText())
                                                 .isEqualTo("uitgezonderd aanwonenden en exploitatie aanliggende percelen");
-                                        assertThat(secondSupplementarySign.getOpeningHours()).isEmpty();
+                                        assertThat(secondSupplementarySign.getOpeningHours()).isNull();
                                         assertThat(secondSupplementarySign.getExternalReferences()).isEmpty();
                                         assertThat(secondSupplementarySign.getIndex()).isOne();
                                     });
@@ -124,22 +125,22 @@ class TrafficSignClientIT {
                     assertThat(trafficSignPropertiesDtoV5.getMissingRoadSection()).isFalse();
                     assertThat(trafficSignPropertiesDtoV5.getFraction()).isEqualTo(0.0095045d);
                     assertThat(trafficSignPropertiesDtoV5.getDrivingDirection())
-                            .isEqualTo(TrafficSignPropertiesDtoV5Json.DrivingDirectionEnum.FORTH);
+                            .isEqualTo("FORTH");
                     assertThat(conditionsDtoV5).isNotNull();
                     assertThat(conditionsDtoV5.getRestrictions()).isNotNull();
                     assertThat(conditionsDtoV5.getRestrictions().getVehicleType())
                             .containsExactlyInAnyOrder(
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.CAR,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.MICROCAR,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.TRUCK,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.BUS,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.MOPED,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.MOTORCYCLE,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.CARAVAN,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.TRAILER,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.DELIVERY_VAN,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.TAXI,
-                                    ConditionPropertiesDtoV5Json.VehicleTypeEnum.AGRICULTURAL_VEHICLE);
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.CAR,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.MICROCAR,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.TRUCK,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.BUS,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.MOPED,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.MOTORCYCLE,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.CARAVAN,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.TRAILER,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.DELIVERY_VAN,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.TAXI,
+                                    ConditionPropertiesV5Json.VehicleTypeEnum.AGRICULTURAL_VEHICLE);
                     assertThat(conditionsDtoV5.getRestrictions().getCategory()).isEmpty();
                     assertThat(conditionsDtoV5.getRestrictions().getTimeValidity())
                             .isEqualTo("Mo-Fr 06:00-09:00, 16:00-19:00");
@@ -152,9 +153,9 @@ class TrafficSignClientIT {
                     assertThat(conditionsDtoV5.getRestrictions().getWidth()).isNull();
                     assertThat(conditionsDtoV5.getExemptions()).satisfies(
                             conditionPropertiesDtoV5Json -> {
-                                ConditionPropertiesDtoV5Json conditionPropertiesDtoV5 = conditionPropertiesDtoV5Json.getFirst();
+                                ConditionPropertiesV5Json conditionPropertiesDtoV5 = conditionPropertiesDtoV5Json.getFirst();
                                 assertThat(conditionPropertiesDtoV5.getVehicleType())
-                                        .containsExactly(ConditionPropertiesDtoV5Json.VehicleTypeEnum.CAR);
+                                        .containsExactly(ConditionPropertiesV5Json.VehicleTypeEnum.CAR);
                                 assertThat(conditionPropertiesDtoV5.getCategory())
                                         .containsExactly(CategoryEnum.LOCAL_TRAFFIC);
                                 assertThat(conditionPropertiesDtoV5.getEmissionClass()).isOne();
@@ -175,7 +176,6 @@ class TrafficSignClientIT {
                     assertThat(trafficSignPropertiesDtoV5.getLastModifiedOn()).isEqualTo(LocalDate.of(2026, 2, 20));
                     assertThat(trafficSignPropertiesDtoV5.getValidatedOn()).isNull();
                     assertThat(trafficSignPropertiesDtoV5.getBlackCode()).isNull();
-                    assertThat(trafficSignPropertiesDtoV5.getComments()).isEmpty();
                 });
     }
 

@@ -2,7 +2,6 @@ package nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.dto;
 
 import java.util.List;
 import lombok.Builder;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignPropertiesDtoV5Json.DrivingDirectionEnum;
 import org.locationtech.jts.geom.Coordinate;
 
 @Builder
@@ -15,7 +14,7 @@ public record TrafficSign(
         List<TrafficSignCondition> exemptions,
         List<SupplementaryTrafficSign> supplementaryTrafficSigns,
         String blackCode,
-        DrivingDirectionEnum directionType,
+        String directionType,
         String windowTime,
         String regulationOrderId,
         Coordinate location) {

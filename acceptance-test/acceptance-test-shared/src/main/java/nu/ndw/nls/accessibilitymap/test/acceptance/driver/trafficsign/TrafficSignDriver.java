@@ -1,6 +1,7 @@
 package nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.or;
@@ -19,8 +20,8 @@ import nu.ndw.nls.accessibilitymap.accessibility.core.dto.restriction.trafficsig
 import nu.ndw.nls.accessibilitymap.test.acceptance.core.util.FileService;
 import nu.ndw.nls.accessibilitymap.test.acceptance.data.geojson.dto.PointTrafficSignProperties;
 import nu.ndw.nls.accessibilitymap.test.acceptance.driver.DriverGeneralConfiguration;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignFeatureCollectionV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignGeoJsonDtoV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.FeatureV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.MainSignFeatureCollectionV5Json;
 import nu.ndw.nls.geojson.geometry.mappers.JtsPointJsonMapper;
 import nu.ndw.nls.springboot.test.component.driver.job.JobDriver;
 import nu.ndw.nls.springboot.test.component.state.StateManagement;
@@ -53,7 +54,7 @@ public class TrafficSignDriver implements StateManagement {
     private final JobDriver jobDriver;
 
     @SuppressWarnings("java:S3658")
-    public void stubTrafficSignRequest(List<TrafficSignGeoJsonDtoV5Json> trafficSigns) {
+    public void stubTrafficSignRequest(List<FeatureV5Json> trafficSigns) {
 
         writeTrafficSignsGeoJsonToDisk(trafficSigns);
         StringValuePattern[] stringValuePatterns = Arrays.stream(TrafficSignType.values())
@@ -63,7 +64,7 @@ public class TrafficSignDriver implements StateManagement {
                 .map(WireMock::equalTo).toArray(StringValuePattern[]::new);
         StringValuePattern stringValuePattern = stringValuePatterns.length == 1 ? stringValuePatterns[0] : or(stringValuePatterns);
 
-        TrafficSignFeatureCollectionV5Json trafficSignFeatureCollectionV5Json = TrafficSignFeatureCollectionV5Json.builder()
+        MainSignFeatureCollectionV5Json mainSignFeatureCollectionV5Json = MainSignFeatureCollectionV5Json.builder()
                 .features(trafficSigns)
                 .build();
 
@@ -72,16 +73,16 @@ public class TrafficSignDriver implements StateManagement {
                         "/api/rest/static-road-data/traffic-signs/v5/current-state"))
                         .withQueryParam("rvvCode", stringValuePattern)
                         .withQueryParam("status", equalTo("PLACED"))
-                        .withHeader(HttpHeaders.ACCEPT, equalTo(MediaType.ALL_VALUE))
+                        .withHeader(HttpHeaders.ACCEPT, containing(MediaType.APPLICATION_JSON_VALUE))
                         .willReturn(aResponse()
                                 .withStatus(HttpStatus.OK.value())
                                 .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                                .withBody(jsonMapper.writeValueAsString(trafficSignFeatureCollectionV5Json))));
+                                .withBody(jsonMapper.writeValueAsString(mainSignFeatureCollectionV5Json))));
 
     }
 
     @SuppressWarnings("java:S3658")
-    private void writeTrafficSignsGeoJsonToDisk(List<TrafficSignGeoJsonDtoV5Json> trafficSigns) {
+    private void writeTrafficSignsGeoJsonToDisk(List<FeatureV5Json> trafficSigns) {
 
         AtomicLong idSupplier = new AtomicLong(1);
         FeatureCollection featureCollection = FeatureCollection.builder()
@@ -90,9 +91,9 @@ public class TrafficSignDriver implements StateManagement {
                                 .id(idSupplier.getAndIncrement())
                                 .geometry(jtsPointJsonMapper.map(geometryFactory.createPoint(new Coordinate(
                                         trafficSign.getGeometry().getCoordinates()
-                                                .getFirst(),
+                                                .getFirst().doubleValue(),
                                         trafficSign.getGeometry().getCoordinates()
-                                                .getLast()
+                                                .getLast().doubleValue()
                                 ))))
                                 .properties(PointTrafficSignProperties.builder()
                                         .trafficSignId(trafficSign.getId())

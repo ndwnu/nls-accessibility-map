@@ -1,0 +1,198 @@
+Geometry:
+  type: object
+  description: Location of the main sign as a GeoJSON Point.
+  additionalProperties: false
+  required:
+    - type
+    - coordinates
+  properties:
+    type:
+      type: string
+      enum:
+        - Point
+      description: Always `Point`.
+    coordinates:
+      type: array
+      description: |
+        Position of the sign, interpreted in the coordinate reference system given by the
+        `Content-Crs` header: `[longitude, latitude]` for WGS84, `[x, y]` for RD.
+      minItems: 2
+      maxItems: 2
+      items:
+        type: number
+
+ExternalReferenceV5:
+  type: object
+  description: Reference to this object in an external system.
+  additionalProperties: false
+  required:
+    - system
+    - id
+  properties:
+    system:
+      type: string
+      description: Name of the external system.
+      example: NWB
+    id:
+      type: string
+      description: Identifier of the object in the external system.
+      example: TS123456
+
+ObCode:
+  type: string
+  description: |
+    Machine readable code of a supplementary sign. `OTHER` is used for supplementary signs
+    that have no dedicated code.
+  enum:
+    - C22A1
+    - C22A2
+    - C22A3
+    - C22A4
+    - C22A5
+    - C22A6
+    - C22A7
+    - C22A8
+    - C22A9
+    - C22C1
+    - C22E1
+    - C22E4
+    - C22E5
+    - C22E6
+    - C22E7
+    - C22E8
+    - C22E9
+    - C22E10
+    - OB01
+    - OB02
+    - OB03
+    - OB04
+    - OB05
+    - OB06
+    - OB07
+    - OB08
+    - OB09
+    - OB10
+    - OB11
+    - OB12
+    - OB13
+    - OB14
+    - OB15
+    - OB16
+    - OB17l
+    - OB17r
+    - OB18l
+    - OB18r
+    - OB19
+    - OB51
+    - OB52
+    - OB53
+    - OB54
+    - OB55
+    - OB56
+    - OB57
+    - OB58
+    - OB59
+    - OB60
+    - OB61
+    - OB62
+    - OB63
+    - OB64
+    - OB65
+    - OB66
+    - OB101
+    - OB102
+    - OB103
+    - OB104
+    - OB108
+    - OB109
+    - OB110
+    - OB113
+    - OB115
+    - OB254
+    - OB256
+    - OB259
+    - OB301
+    - OB302
+    - OB303
+    - OB304
+    - OB305
+    - OB306
+    - OB307
+    - OB308
+    - OB309
+    - OB310
+    - OB311
+    - OB312
+    - OB313
+    - OB320
+    - OB401
+    - OB411
+    - OB501l
+    - OB501r
+    - OB502
+    - OB503
+    - OB504
+    - OB505
+    - OB617
+    - OB618
+    - OB619
+    - OB620
+    - OB621
+    - OB627
+    - OB704
+    - OB711
+    - OB711l
+    - OB711r
+    - OB712
+    - OB712l
+    - OB712r
+    - OB713
+    - OB713l
+    - OB713r
+    - OB719
+    - OB720
+    - OB1000
+    - OB1001
+    - OB1002
+    - OB_LL_TEXT
+    - OB_LL_TEXT_EXCLUDING
+    - OB_LL_ICON
+    - OB_LL_ICON_EXCLUDING
+    - OTHER
+
+ValidationProblemDetail:
+  type: object
+  description: |
+    RFC 7807 problem detail, extended with the individual validation errors that caused
+    the request to be rejected.
+  properties:
+    type:
+      type: string
+      format: uri
+      example: "about:blank"
+    title:
+      type: string
+      example: Bad Request
+    status:
+      type: integer
+      format: int32
+      example: 400
+    detail:
+      type: string
+    instance:
+      type: string
+      format: uri
+    errorId:
+      type: string
+      description: Identifier of this error, for correlation with server side logs.
+    errors:
+      type: array
+      description: |
+        The validation errors that caused the rejection, each formatted as
+        `<json pointer>: <message>`. Capped at ten entries.
+      maxItems: 10
+      items:
+        type: string
+      example:
+        - "/properties: required property 'bearing' not found"
+        - "/properties/placement: does not have a value in the enumeration [\"ABOVE\", \"ALONG\"]"

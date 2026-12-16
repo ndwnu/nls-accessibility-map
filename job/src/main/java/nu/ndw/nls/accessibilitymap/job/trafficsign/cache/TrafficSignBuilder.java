@@ -16,10 +16,9 @@ import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.DirectionMapper;
 import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.SupplementaryTrafficSignMapper;
 import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.TransportRestrictionMapper;
 import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.ZoneCodeTypeMapper;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignGeoJsonDtoV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.FeatureV5Json;
 import nu.ndw.nls.geometry.distance.FractionAndDistanceCalculator;
-import org.hibernate.validator.internal.engine.ConstraintViolationImpl;
 import org.locationtech.jts.geom.LineString;
 import org.springframework.stereotype.Component;
 
@@ -42,54 +41,54 @@ public class TrafficSignBuilder {
 
     public Optional<TrafficSign> mapFromTrafficSignGeoJsonDto(
             LineString nwbRoadSectionGeometry,
-            TrafficSignGeoJsonDtoV5Json trafficSignGeoJsonDtoV5Json,
+            FeatureV5Json featureV5Json,
             AtomicInteger idSequenceSupplier) {
 
         try {
             if (Objects.isNull(nwbRoadSectionGeometry)) {
                 throw new IllegalStateException("Traffic sign with id '%s' is missing a road section."
-                        .formatted(trafficSignGeoJsonDtoV5Json.getId()));
+                        .formatted(featureV5Json.getId()));
             }
 
-            Double fraction = trafficSignGeoJsonDtoV5Json.getProperties().getFraction();
+            Double fraction = featureV5Json.getProperties().getFraction();
             if (Objects.isNull(fraction)) {
                 throw new IllegalStateException("Traffic sign with id '%s' is missing a fraction."
-                        .formatted(trafficSignGeoJsonDtoV5Json.getId()));
+                        .formatted(featureV5Json.getId()));
             }
 
-            if (Objects.isNull(trafficSignGeoJsonDtoV5Json.getProperties().getRoadSectionId())) {
+            if (Objects.isNull(featureV5Json.getProperties().getRoadSectionId())) {
                 throw new IllegalStateException("Traffic sign with id '%s' is missing a roadSectionId."
-                        .formatted(trafficSignGeoJsonDtoV5Json.getId()));
+                        .formatted(featureV5Json.getId()));
             }
 
             var coordinateAndBearing = fractionAndDistanceCalculator.getCoordinateAndBearing(nwbRoadSectionGeometry, fraction);
 
-            TrafficSignType trafficSignType = TrafficSignType.fromRvvCode(trafficSignGeoJsonDtoV5Json.getProperties().getRvvCode());
+            TrafficSignType trafficSignType = TrafficSignType.fromRvvCode(featureV5Json.getProperties().getRvvCode());
             TrafficSign trafficSign = TrafficSign.builder()
                     .id(idSequenceSupplier.getAndIncrement())
-                    .externalId(trafficSignGeoJsonDtoV5Json.getId().toString())
-                    .roadSectionId(trafficSignGeoJsonDtoV5Json.getProperties().getRoadSectionId())
+                    .externalId(featureV5Json.getId().toString())
+                    .roadSectionId(featureV5Json.getProperties().getRoadSectionId())
                     .trafficSignType(trafficSignType)
-                    .direction(directionMapper.map(trafficSignGeoJsonDtoV5Json.getProperties().getDrivingDirection()))
+                    .direction(directionMapper.map(featureV5Json.getProperties().getDrivingDirection()))
                     .fraction(fraction)
                     //In GeoJSON, a Point's coordinates are always [longitude, latitude] (X, Y),
-                    .latitude(trafficSignGeoJsonDtoV5Json.getGeometry().getCoordinates().getLast())
-                    .longitude(trafficSignGeoJsonDtoV5Json.getGeometry().getCoordinates().getFirst())
-                    .zoneCodeType(zoneCodeTypeMapper.map(trafficSignGeoJsonDtoV5Json.getProperties().getZoneCode()))
-                    .trafficRegulationOrderId(trafficSignGeoJsonDtoV5Json.getProperties().getTrafficOrderId())
+                    .latitude(featureV5Json.getGeometry().getCoordinates().getLast().doubleValue())
+                    .longitude(featureV5Json.getGeometry().getCoordinates().getFirst().doubleValue())
+                    .zoneCodeType(zoneCodeTypeMapper.map(featureV5Json.getProperties().getZoneCode()))
+                    .trafficRegulationOrderId(featureV5Json.getProperties().getTrafficOrderId())
                     .networkSnappedLatitude(coordinateAndBearing.coordinate().getY())
                     .networkSnappedLongitude(coordinateAndBearing.coordinate().getX())
-                    .supplementaryTrafficSigns(trafficSignGeoJsonDtoV5Json.getProperties().getSupplementarySigns()
+                    .supplementaryTrafficSigns(featureV5Json.getProperties().getSupplementarySigns()
                             .stream()
                             .map(supplementaryTrafficSignMapper::map)
                             .toList())
                     .build();
 
-            ConditionsDtoV5Json conditions = trafficSignGeoJsonDtoV5Json.getProperties().getConditions();
+            ConditionsV5Json conditions = featureV5Json.getProperties().getConditions();
 
             TransportRestrictions transportRestrictions = transportRestrictionMapper.map(
                     conditions,
-                    trafficSignGeoJsonDtoV5Json.getProperties().getTrafficOrderId());
+                    featureV5Json.getProperties().getTrafficOrderId());
 
             TrafficSign trafficSignResult = trafficSign.withTransportRestrictions(transportRestrictions);
 
@@ -99,7 +98,7 @@ public class TrafficSignBuilder {
         } catch (RuntimeException exception) {
             log.debug(
                     "Traffic sign with id '{}' is incomplete and will be skipped. Traffic sign: {}",
-                    trafficSignGeoJsonDtoV5Json.getId(), trafficSignGeoJsonDtoV5Json, exception);
+                    featureV5Json.getId(), featureV5Json, exception);
             return Optional.empty();
         }
     }

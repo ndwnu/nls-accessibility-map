@@ -2,15 +2,6 @@ package nu.ndw.nls.accessibilitymap.jobs.test.component.glue.data;
 
 import static org.assertj.core.api.Fail.fail;
 
-import java.util.Collections;
-import java.util.List;
-import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.SupplementaryTrafficSignDriver;
-import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.TrafficSignConditionDriver;
-import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.dto.SupplementaryTrafficSign;
-import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.dto.TrafficSignCondition;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignPropertiesDtoV5Json.DrivingDirectionEnum;
-import org.apache.commons.lang3.StringUtils;
-import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.DataTableType;
 import io.cucumber.java.DefaultDataTableCellTransformer;
 import io.cucumber.java.DefaultDataTableEntryTransformer;
@@ -19,6 +10,7 @@ import jakarta.validation.Valid;
 import java.lang.reflect.Type;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,13 +25,19 @@ import nu.ndw.nls.accessibilitymap.jobs.test.component.glue.data.dto.NwbVersion;
 import nu.ndw.nls.accessibilitymap.jobs.test.component.glue.data.dto.TrafficSignAnalyserJobConfiguration;
 import nu.ndw.nls.accessibilitymap.test.acceptance.driver.graphhopper.GraphHopperDriver;
 import nu.ndw.nls.accessibilitymap.test.acceptance.driver.speedlimit.dto.SpeedLimit;
+import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.SupplementaryTrafficSignDriver;
+import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.TrafficSignConditionDriver;
+import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.dto.SupplementaryTrafficSign;
 import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.dto.TrafficSign;
+import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.dto.TrafficSignCondition;
 import nu.ndw.nls.geometry.distance.FractionAndDistanceCalculator;
 import nu.ndw.nls.springboot.test.graph.dto.Edge;
 import nu.ndw.nls.springboot.test.graph.dto.Graph;
 import nu.ndw.nls.springboot.test.graph.dto.Node;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.util.Strings;
 import org.locationtech.jts.geom.LineString;
+import tools.jackson.databind.json.JsonMapper;
 
 @RequiredArgsConstructor
 public class DataTypeRegister {
@@ -73,7 +71,8 @@ public class DataTypeRegister {
             trafficSignRestrictions = null;
         } else {
             trafficSignRestrictions = trafficSignConditionDriver.getTrafficSignCondition(restrictionsConditionName)
-                    .orElseThrow(() -> new IllegalArgumentException("Failed to resolve restriction with name %s".formatted(restrictionsConditionName)));
+                    .orElseThrow(() -> new IllegalArgumentException("Failed to resolve restriction with name %s".formatted(
+                            restrictionsConditionName)));
         }
 
         String supplementaryTrafficSignNames = entry.get("supplementaryTrafficSigns");
@@ -83,7 +82,8 @@ public class DataTypeRegister {
         } else {
             supplementaryTrafficSigns = Arrays.stream(supplementaryTrafficSignNames.split(","))
                     .map(String::trim)
-                    .map(supplementaryTrafficSignName -> supplementaryTrafficSignDriver.getSupplementaryTrafficSign(supplementaryTrafficSignName)
+                    .map(supplementaryTrafficSignName -> supplementaryTrafficSignDriver.getSupplementaryTrafficSign(
+                                    supplementaryTrafficSignName)
                             .orElseThrow(() ->
                                     new IllegalArgumentException("Failed to resolve supplementary traffic sign with name: %s".formatted(
                                             supplementaryTrafficSignName))))
@@ -121,7 +121,7 @@ public class DataTypeRegister {
                 .exemptions(trafficSignExemptions)
                 .supplementaryTrafficSigns(supplementaryTrafficSigns)
                 .blackCode(Objects.nonNull(entry.get("blackCode")) ? entry.get("blackCode").toUpperCase(Locale.US) : null)
-                .directionType(DrivingDirectionEnum.valueOf(entry.get("directionType").toUpperCase(Locale.US)))
+                .directionType(entry.get("directionType").toUpperCase(Locale.US))
                 .windowTime(Objects.nonNull(entry.get("windowTime")) ? entry.get("windowTime") : null)
                 .regulationOrderId(entry.get("regulationOrderId"))
                 .build();
@@ -145,7 +145,9 @@ public class DataTypeRegister {
                 .build();
     }
 
-    private Edge getEdgeBetweenStartAndEndNode(int startNodeId, int endNodeId) {
+    private Edge getEdgeBetweenStartAndEndNode(
+            int startNodeId,
+            int endNodeId) {
         Graph graph = graphHopperDriver.getLastBuiltGraph();
         List<Edge> edges = graph.findEdgesBetweenNodes(startNodeId, endNodeId);
 
@@ -159,7 +161,9 @@ public class DataTypeRegister {
     @DefaultParameterTransformer
     @DefaultDataTableEntryTransformer
     @DefaultDataTableCellTransformer
-    public Object transformer(Object fromValue, Type toValueType) {
+    public Object transformer(
+            Object fromValue,
+            Type toValueType) {
 
         return jsonMapper.convertValue(fromValue, jsonMapper.constructType(toValueType));
     }

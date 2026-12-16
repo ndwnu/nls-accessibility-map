@@ -48,7 +48,7 @@ nu:
             root-export-directory: "./cache/map-generation-destination"
             prettyPrintJson: true
         trafficsignclient:
-          currentStateControllerV5:
+          currentState:
             url: http://${hostWiremock}:8888
         trafficSigns:
           emission-zone:

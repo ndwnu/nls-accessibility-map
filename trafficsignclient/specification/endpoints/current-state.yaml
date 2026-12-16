@@ -1,0 +1,106 @@
+get:
+  get:
+    tags: [current-state]
+    operationId: getCurrentState
+    x-java-return-type: org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody
+    summary: Get the current state of all main signs as a GeoJSON FeatureCollection
+    description: |
+      Returns every main sign currently stored, including everything George derived while
+      processing it. The result can be restricted to a bounding box and to the filters below.
+      Filters are combined with AND, values within a single filter with OR.
+    parameters:
+      - $ref: '../current-state-v5.yaml#/components/parameters/AcceptCrs'
+      - name: bbox
+        in: query
+        required: false
+        description: |
+          Bounding box to restrict the result to, as `minX,minY,maxX,maxY` in the coordinate
+          reference system given by `bbox-crs`. A six value form `minX,minY,minZ,maxX,maxY,maxZ`
+          is accepted as well, the elevation values are ignored.
+        schema:
+          type: string
+      - name: bbox-crs
+        in: query
+        required: false
+        description: Coordinate reference system the `bbox` parameter is expressed in.
+        schema:
+          type: string
+      - name: crs
+        in: query
+        required: false
+        description: |
+          Coordinate reference system the response geometry should be expressed in. Takes
+          precedence over the `Accept-Crs` header.
+        schema:
+          type: string
+      - name: countyCode
+        in: query
+        required: false
+        description: Restrict the result to signs on roads managed by this county. Must start with GM followed by the county number in four digits.
+        schema:
+          type: string
+          pattern: '^GM\d{4}$'
+      - name: rvvCode
+        in: query
+        required: false
+        description: Restrict the result to signs with one of these RVV codes.
+        schema:
+          type: array
+          items:
+            type: string
+            minLength: 2
+            maxLength: 12
+      - name: roadSectionId
+        in: query
+        required: false
+        description: Restrict the result to signs matched to one of these NWB road sections.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+      - name: status
+        in: query
+        required: false
+        description: |
+          Restrict the result to signs with this status. Defaults to `PLACED`. Use `ALL` to get signs
+          of every status.
+        schema:
+          $ref: '../models/current-state-filter.yaml#/TrafficSignStatus'
+      - name: roadAuthorityType
+        in: query
+        required: false
+        description: Restrict the result to signs owned by a road authority of this type.
+        schema:
+          $ref: '../models/current-state-filter.yaml#/RoadAuthorityType'
+      - name: roadAuthorityCode
+        in: query
+        required: false
+        description: Restrict the result to signs owned by the road authority with this code.
+        schema:
+          type: string
+          maxLength: 4
+      - name: obCode
+        in: query
+        required: false
+        description: |
+          Restrict the result to signs that carry a supplementary sign with one of these codes.
+        schema:
+          type: array
+          items:
+            $ref: '../models/shared.yaml#/ObCode'
+    responses:
+      '200':
+        description: |
+          The current state of all main signs, or the subset matching the requested filters.
+        headers:
+          Content-Crs:
+            $ref: '../current-state-v5.yaml#/components/headers/ContentCrs'
+        content:
+          application/geo+json:
+            schema:
+              $ref: '../models/main-sign-current-state.yaml#/MainSignFeatureCollectionV5'
+          application/json:
+            schema:
+              $ref: '../models/main-sign-current-state.yaml#/MainSignFeatureCollectionV5'

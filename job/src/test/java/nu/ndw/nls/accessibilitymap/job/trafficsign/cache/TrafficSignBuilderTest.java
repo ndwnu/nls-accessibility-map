@@ -10,6 +10,7 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -25,13 +26,12 @@ import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.DirectionMapper;
 import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.SupplementaryTrafficSignMapper;
 import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.TransportRestrictionMapper;
 import nu.ndw.nls.accessibilitymap.job.trafficsign.cache.mapper.ZoneCodeTypeMapper;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.PointJson;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TextSignDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignGeoJsonDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignPropertiesDtoV5Json;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignPropertiesDtoV5Json.DrivingDirectionEnum;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.TrafficSignPropertiesDtoV5Json.ZoneCodeEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionsV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.FeatureV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.GeometryJson;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.MainSignV5Json;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.MainSignV5Json.ZoneCodeEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.SupplementarySignV5Json;
 import nu.ndw.nls.geometry.distance.FractionAndDistanceCalculator;
 import nu.ndw.nls.geometry.distance.model.CoordinateAndBearing;
 import nu.ndw.nls.springboot.test.logging.LoggerExtension;
@@ -61,7 +61,7 @@ class TrafficSignBuilderTest {
 
     private static final TrafficSignType RVV_CODE_C1_TRAFFIC_SIGN_TYPE = TrafficSignType.C1;
 
-    private static final DrivingDirectionEnum DRIVING_DIRECTION_ENUM = DrivingDirectionEnum.FORTH;
+    private static final String DRIVING_DIRECTION_ENUM = "FORTH";
 
     private static final Direction DIRECTION = Direction.FORWARD;
 
@@ -102,19 +102,19 @@ class TrafficSignBuilderTest {
     private LineString nwbRoadSectionGeometry;
 
     @Mock
-    private TrafficSignGeoJsonDtoV5Json trafficSignGeoJsonDtoV5Json;
+    private FeatureV5Json featureV5Json;
 
     @Mock
-    private TrafficSignPropertiesDtoV5Json trafficSignPropertiesDtoV5Json;
+    private MainSignV5Json mainSignV5Json;
 
     @Mock
     private CoordinateAndBearing coordinateAndBearing;
 
     @Mock
-    private TextSignDtoV5Json textSignDtoV5JsonA;
+    private SupplementarySignV5Json supplementarySignV5JsonA;
 
     @Mock
-    private TextSignDtoV5Json textSignDtoV5JsonB;
+    private SupplementarySignV5Json supplementarySignV5JsonB;
 
     @Mock
     private SupplementaryTrafficSign supplementaryTrafficSignA;
@@ -126,10 +126,10 @@ class TrafficSignBuilderTest {
     private AtomicInteger idSequenceSupplier;
 
     @Mock
-    private PointJson pointJson;
+    private GeometryJson geometryJson;
 
     @Mock
-    private ConditionsDtoV5Json conditionsDtoV5Json;
+    private ConditionsV5Json conditionsDtoV5Json;
 
     @Mock
     private TransportRestrictions transportRestrictions;
@@ -139,37 +139,36 @@ class TrafficSignBuilderTest {
 
     @Test
     void mapFromTrafficSignGeoJsonDto() {
-
-        when(trafficSignGeoJsonDtoV5Json.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json);
-        when(trafficSignPropertiesDtoV5Json.getFraction()).thenReturn(FRACTION);
-        when(trafficSignPropertiesDtoV5Json.getRoadSectionId()).thenReturn(ROAD_SECTION_ID);
+        when(featureV5Json.getProperties()).thenReturn(mainSignV5Json);
+        when(mainSignV5Json.getFraction()).thenReturn(FRACTION);
+        when(mainSignV5Json.getRoadSectionId()).thenReturn(ROAD_SECTION_ID);
 
         when(fractionAndDistanceCalculator.getCoordinateAndBearing(nwbRoadSectionGeometry, FRACTION))
                 .thenReturn(coordinateAndBearing);
 
-        when(trafficSignGeoJsonDtoV5Json.getProperties().getRvvCode()).thenReturn(RVV_CODE_C1_STRING);
+        when(featureV5Json.getProperties().getRvvCode()).thenReturn(RVV_CODE_C1_STRING);
         when(idSequenceSupplier.getAndIncrement()).thenReturn(ID_SEQUENCE_SUPPLIED_ID);
-        when(trafficSignGeoJsonDtoV5Json.getId()).thenReturn(ID);
-        when(trafficSignPropertiesDtoV5Json.getDrivingDirection()).thenReturn(DRIVING_DIRECTION_ENUM);
+        when(featureV5Json.getId()).thenReturn(ID);
+        when(mainSignV5Json.getDrivingDirection()).thenReturn(DRIVING_DIRECTION_ENUM);
         when(directionMapper.map(DRIVING_DIRECTION_ENUM)).thenReturn(DIRECTION);
-        when(trafficSignGeoJsonDtoV5Json.getGeometry()).thenReturn(pointJson);
-        when(pointJson.getCoordinates()).thenReturn(List.of(POINT_COORDINATE_X, POINT_COORDINATE_Y));
-        when(trafficSignPropertiesDtoV5Json.getZoneCode()).thenReturn(ZONE_CODE_ENUM);
+        when(featureV5Json.getGeometry()).thenReturn(geometryJson);
+        when(geometryJson.getCoordinates()).thenReturn(List.of(BigDecimal.valueOf(POINT_COORDINATE_X), BigDecimal.valueOf(POINT_COORDINATE_Y)));
+        when(mainSignV5Json.getZoneCode()).thenReturn(ZONE_CODE_ENUM);
         when(zoneCodeTypeMapper.map(ZONE_CODE_ENUM)).thenReturn(ZONE_CODE_TYPE);
-        when(trafficSignPropertiesDtoV5Json.getTrafficOrderId()).thenReturn(TRAFFIC_REGULATION_ORDER_ID);
+        when(mainSignV5Json.getTrafficOrderId()).thenReturn(TRAFFIC_REGULATION_ORDER_ID);
         when(coordinateAndBearing.coordinate()).thenReturn(new Coordinate(COORDINATE_AND_BEARING_X, COORDINATE_AND_BEARING_Y));
 
-        when(trafficSignPropertiesDtoV5Json.getSupplementarySigns()).thenReturn(List.of(textSignDtoV5JsonA, textSignDtoV5JsonB));
-        when(supplementaryTrafficSignMapper.map(textSignDtoV5JsonA)).thenReturn(supplementaryTrafficSignA);
-        when(supplementaryTrafficSignMapper.map(textSignDtoV5JsonB)).thenReturn(supplementaryTrafficSignB);
+        when(mainSignV5Json.getSupplementarySigns()).thenReturn(List.of(supplementarySignV5JsonA, supplementarySignV5JsonB));
+        when(supplementaryTrafficSignMapper.map(supplementarySignV5JsonA)).thenReturn(supplementaryTrafficSignA);
+        when(supplementaryTrafficSignMapper.map(supplementarySignV5JsonB)).thenReturn(supplementaryTrafficSignB);
 
-        when(trafficSignPropertiesDtoV5Json.getConditions()).thenReturn(conditionsDtoV5Json);
+        when(mainSignV5Json.getConditions()).thenReturn(conditionsDtoV5Json);
         when(transportRestrictionMapper.map(conditionsDtoV5Json, TRAFFIC_REGULATION_ORDER_ID)).thenReturn(transportRestrictions);
         when(validator.validate(any())).thenReturn(Set.of());
 
         Optional<TrafficSign> result = trafficSignBuilder.mapFromTrafficSignGeoJsonDto(
                 nwbRoadSectionGeometry,
-                trafficSignGeoJsonDtoV5Json,
+                featureV5Json,
                 idSequenceSupplier);
 
         assertThat(result).isPresent();
@@ -194,33 +193,32 @@ class TrafficSignBuilderTest {
 
     @Test
     void mapFromTrafficSignGeoJsonDto_constraintViolation_directionIsNull() {
-
-        when(trafficSignGeoJsonDtoV5Json.toString()).thenReturn("TrafficSignGeoJsonDtoV5Json.toString()");
-        when(trafficSignGeoJsonDtoV5Json.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json);
-        when(trafficSignPropertiesDtoV5Json.getFraction()).thenReturn(FRACTION);
-        when(trafficSignPropertiesDtoV5Json.getRoadSectionId()).thenReturn(ROAD_SECTION_ID);
+        when(featureV5Json.toString()).thenReturn("FeatureV5Json.toString()");
+        when(featureV5Json.getProperties()).thenReturn(mainSignV5Json);
+        when(mainSignV5Json.getFraction()).thenReturn(FRACTION);
+        when(mainSignV5Json.getRoadSectionId()).thenReturn(ROAD_SECTION_ID);
 
         when(fractionAndDistanceCalculator.getCoordinateAndBearing(nwbRoadSectionGeometry, FRACTION))
                 .thenReturn(coordinateAndBearing);
 
-        when(trafficSignGeoJsonDtoV5Json.getProperties().getRvvCode()).thenReturn(RVV_CODE_C1_STRING);
+        when(featureV5Json.getProperties().getRvvCode()).thenReturn(RVV_CODE_C1_STRING);
         when(idSequenceSupplier.getAndIncrement()).thenReturn(ID_SEQUENCE_SUPPLIED_ID);
-        when(trafficSignGeoJsonDtoV5Json.getId()).thenReturn(ID);
-        when(trafficSignPropertiesDtoV5Json.getDrivingDirection()).thenReturn(DRIVING_DIRECTION_ENUM);
+        when(featureV5Json.getId()).thenReturn(ID);
+        when(mainSignV5Json.getDrivingDirection()).thenReturn(DRIVING_DIRECTION_ENUM);
         // Simulate a mapper that fails to resolve a direction, violating TrafficSign's @NotNull direction constraint.
         when(directionMapper.map(DRIVING_DIRECTION_ENUM)).thenReturn(null);
-        when(trafficSignGeoJsonDtoV5Json.getGeometry()).thenReturn(pointJson);
-        when(pointJson.getCoordinates()).thenReturn(List.of(POINT_COORDINATE_X, POINT_COORDINATE_Y));
-        when(trafficSignPropertiesDtoV5Json.getZoneCode()).thenReturn(ZONE_CODE_ENUM);
+        when(featureV5Json.getGeometry()).thenReturn(geometryJson);
+        when(geometryJson.getCoordinates()).thenReturn(List.of(BigDecimal.valueOf(POINT_COORDINATE_X), BigDecimal.valueOf(POINT_COORDINATE_Y)));
+        when(mainSignV5Json.getZoneCode()).thenReturn(ZONE_CODE_ENUM);
         when(zoneCodeTypeMapper.map(ZONE_CODE_ENUM)).thenReturn(ZONE_CODE_TYPE);
-        when(trafficSignPropertiesDtoV5Json.getTrafficOrderId()).thenReturn(TRAFFIC_REGULATION_ORDER_ID);
+        when(mainSignV5Json.getTrafficOrderId()).thenReturn(TRAFFIC_REGULATION_ORDER_ID);
         when(coordinateAndBearing.coordinate()).thenReturn(new Coordinate(COORDINATE_AND_BEARING_X, COORDINATE_AND_BEARING_Y));
 
-        when(trafficSignPropertiesDtoV5Json.getSupplementarySigns()).thenReturn(List.of(textSignDtoV5JsonA, textSignDtoV5JsonB));
-        when(supplementaryTrafficSignMapper.map(textSignDtoV5JsonA)).thenReturn(supplementaryTrafficSignA);
-        when(supplementaryTrafficSignMapper.map(textSignDtoV5JsonB)).thenReturn(supplementaryTrafficSignB);
+        when(mainSignV5Json.getSupplementarySigns()).thenReturn(List.of(supplementarySignV5JsonA, supplementarySignV5JsonB));
+        when(supplementaryTrafficSignMapper.map(supplementarySignV5JsonA)).thenReturn(supplementaryTrafficSignA);
+        when(supplementaryTrafficSignMapper.map(supplementarySignV5JsonB)).thenReturn(supplementaryTrafficSignB);
 
-        when(trafficSignPropertiesDtoV5Json.getConditions()).thenReturn(conditionsDtoV5Json);
+        when(mainSignV5Json.getConditions()).thenReturn(conditionsDtoV5Json);
         when(transportRestrictionMapper.map(conditionsDtoV5Json, TRAFFIC_REGULATION_ORDER_ID)).thenReturn(transportRestrictions);
 
 
@@ -236,12 +234,12 @@ class TrafficSignBuilderTest {
 
         assertThat(trafficSignBuilder.mapFromTrafficSignGeoJsonDto(
                 nwbRoadSectionGeometry,
-                trafficSignGeoJsonDtoV5Json,
+                featureV5Json,
                 idSequenceSupplier)).isEmpty();
 
         loggerExtension.containsLog(
                 Level.DEBUG,
-                "Traffic sign with id '%s' is incomplete and will be skipped. Traffic sign: TrafficSignGeoJsonDtoV5Json.toString()"
+                "Traffic sign with id '%s' is incomplete and will be skipped. Traffic sign: FeatureV5Json.toString()"
                         .formatted(ID));
 
         assertThat(loggerExtension.getLogEvents().stream()
@@ -257,56 +255,56 @@ class TrafficSignBuilderTest {
 
     @Test
     void mapFromTrafficSignGeoJsonDto_illegalState_geometryIsNull() {
-        when(trafficSignGeoJsonDtoV5Json.toString()).thenReturn("TrafficSignGeoJsonDtoV5Json.toString()");
-        when(trafficSignGeoJsonDtoV5Json.getId()).thenReturn(ID);
+        when(featureV5Json.toString()).thenReturn("FeatureV5Json.toString()");
+        when(featureV5Json.getId()).thenReturn(ID);
 
         assertThat(trafficSignBuilder.mapFromTrafficSignGeoJsonDto(
                 null,
-                trafficSignGeoJsonDtoV5Json,
+                featureV5Json,
                 idSequenceSupplier)).isEmpty();
 
         loggerExtension.containsLog(
                 Level.DEBUG,
-                "Traffic sign with id '%s' is incomplete and will be skipped. Traffic sign: TrafficSignGeoJsonDtoV5Json.toString()"
+                "Traffic sign with id '%s' is incomplete and will be skipped. Traffic sign: FeatureV5Json.toString()"
                         .formatted(ID),
                 "Traffic sign with id '%s' is missing a road section.".formatted(ID));
     }
 
     @Test
     void mapFromTrafficSignGeoJsonDto_illegalState_fractionIsNull() {
-        when(trafficSignGeoJsonDtoV5Json.toString()).thenReturn("TrafficSignGeoJsonDtoV5Json.toString()");
-        when(trafficSignGeoJsonDtoV5Json.getId()).thenReturn(ID);
-        when(trafficSignGeoJsonDtoV5Json.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json);
-        when(trafficSignPropertiesDtoV5Json.getFraction()).thenReturn(null);
+        when(featureV5Json.toString()).thenReturn("FeatureV5Json.toString()");
+        when(featureV5Json.getId()).thenReturn(ID);
+        when(featureV5Json.getProperties()).thenReturn(mainSignV5Json);
+        when(mainSignV5Json.getFraction()).thenReturn(null);
 
         assertThat(trafficSignBuilder.mapFromTrafficSignGeoJsonDto(
                 nwbRoadSectionGeometry,
-                trafficSignGeoJsonDtoV5Json,
+                featureV5Json,
                 idSequenceSupplier)).isEmpty();
 
         loggerExtension.containsLog(
                 Level.DEBUG,
-                "Traffic sign with id '%s' is incomplete and will be skipped. Traffic sign: TrafficSignGeoJsonDtoV5Json.toString()"
+                "Traffic sign with id '%s' is incomplete and will be skipped. Traffic sign: FeatureV5Json.toString()"
                         .formatted(ID),
                 "Traffic sign with id '%s' is missing a fraction.".formatted(ID));
     }
 
     @Test
     void mapFromTrafficSignGeoJsonDto_illegalState_roadSectionIdIsNull() {
-        when(trafficSignGeoJsonDtoV5Json.toString()).thenReturn("TrafficSignGeoJsonDtoV5Json.toString()");
-        when(trafficSignGeoJsonDtoV5Json.getId()).thenReturn(ID);
-        when(trafficSignGeoJsonDtoV5Json.getProperties()).thenReturn(trafficSignPropertiesDtoV5Json);
-        when(trafficSignPropertiesDtoV5Json.getFraction()).thenReturn(1.0);
-        when(trafficSignPropertiesDtoV5Json.getRoadSectionId()).thenReturn(null);
+        when(featureV5Json.toString()).thenReturn("FeatureV5Json.toString()");
+        when(featureV5Json.getId()).thenReturn(ID);
+        when(featureV5Json.getProperties()).thenReturn(mainSignV5Json);
+        when(mainSignV5Json.getFraction()).thenReturn(1.0);
+        when(mainSignV5Json.getRoadSectionId()).thenReturn(null);
 
         assertThat(trafficSignBuilder.mapFromTrafficSignGeoJsonDto(
                 nwbRoadSectionGeometry,
-                trafficSignGeoJsonDtoV5Json,
+                featureV5Json,
                 idSequenceSupplier)).isEmpty();
 
         loggerExtension.containsLog(
                 Level.DEBUG,
-                "Traffic sign with id '%s' is incomplete and will be skipped. Traffic sign: TrafficSignGeoJsonDtoV5Json.toString()"
+                "Traffic sign with id '%s' is incomplete and will be skipped. Traffic sign: FeatureV5Json.toString()"
                         .formatted(ID),
                 "Traffic sign with id '%s' is missing a roadSectionId.".formatted(ID));
     }

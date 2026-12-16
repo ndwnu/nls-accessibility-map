@@ -1,0 +1,15 @@
+get:
+  get:
+    tags: [collections]
+    operationId: getCollections
+    summary: Get the coordinate reference systems supported by this API
+    description: |
+      Lists the coordinate reference systems that can be requested for response geometries and
+      used for the `bbox` parameter, in compliance with OGC API Features Part 2.
+    responses:
+      '200':
+        description: The supported coordinate reference systems.
+        content:
+          application/json:
+            schema:
+              $ref: '../models/collections.yaml#/CollectionsV5'

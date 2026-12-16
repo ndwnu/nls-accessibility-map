@@ -1,0 +1,20 @@
+TrafficSignStatus:
+  type: string
+  description: Lifecycle status of a traffic sign.
+  enum:
+    - PLANNED
+    - PLACED
+    - REMOVED
+    - ALL
+
+RoadAuthorityType:
+  type: string
+  description: |
+    Type of road authority: `R` Rijk, `P` Provincie, `G` Gemeente, `W` Waterschap,
+    `T` other.
+  enum:
+    - R
+    - P
+    - G
+    - W
+    - T

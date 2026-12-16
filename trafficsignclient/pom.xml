@@ -84,7 +84,7 @@
               <goal>generate</goal>
             </goals>
             <configuration>
-              <inputSpec>${project.basedir}/specification/api-modified.json</inputSpec>
+              <inputSpec>${project.basedir}/specification/current-state-v5.yaml</inputSpec>
               <configurationFile>${project.basedir}/specification/trafficsignclient-variables.yaml</configurationFile>
               <additionalProperties>removeEnumValuePrefix=true,enumNameSuffix=</additionalProperties>
               <!-- Package for the api side of things -->

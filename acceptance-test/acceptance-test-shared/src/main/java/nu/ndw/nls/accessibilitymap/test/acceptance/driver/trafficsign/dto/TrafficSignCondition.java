@@ -2,8 +2,8 @@ package nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.dto;
 
 import java.util.Set;
 import nu.ndw.nls.accessibilitymap.test.acceptance.driver.trafficsign.deserializer.CommaDelimitedEnumSetDeserializer;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json.CategoryEnum;
-import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesDtoV5Json.VehicleTypeEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json.CategoryEnum;
+import nu.ndw.nls.accessibilitymap.trafficsignclient.feign.generated.model.v1.ConditionPropertiesV5Json.VehicleTypeEnum;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 public record TrafficSignCondition(String name,
@@ -16,6 +16,6 @@ public record TrafficSignCondition(String name,
                                    Double widthInM,
                                    Double heightInM,
                                    Double weightInTon,
-                                   Double axleWeightInTon) { }
+                                   Double axleWeightInTon) {
 
-
+}
