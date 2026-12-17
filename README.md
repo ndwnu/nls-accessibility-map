@@ -31,28 +31,27 @@ the `openapi-generator-maven-plugin` to generate controllers for the backend app
 
 ## Development
 
-Execute `make start-infra`
-Run the backend and the jobs through IntelliJ. Make sure you use at least the profiles `acceptance-test,dev`
-Run any component test.
+1. Execute `make start-infra`.
+2. Run the backend and the jobs from IntelliJ. Make sure to use at least the profile `dev`.
+3. Run any component test.
 
 ## Running with representative data locally
 
 A common pitfall is to connect your dev environment to the staging database, but this should not be done, as this will also update the
 active cache versions in the staging database, which will then break the staging environment. It's better to copy the staging disk caches
 to your local caches and then point to it in your local database:
-1. copy data to local disk `kubectl cp nls-accessibility-map-api-5<some-pod-id>:cache`
-2. copy staging `active_versions` table to local and make sure your application runs with the same `cache_version`
-3. in `src/main/resources/data` copy the `municipalities.yml` to `municipalities-<your-profile>.yml`
-4. in `src/main/resources/data` copy the `road-operators.yml` to `road-operators-<your-profile>.yml`First run `make start-infra`. Then run the job `initializeCache` with profiles
-`acceptance-test,dev,job-initialize-cache,local-<your_name>-staging`. Put the staging credentials in `local-<your_name>-staging` profile.
-Example:
-```yaml
-spring:
-  datasource:
-    url: jdbc:postgresql://nls-postgres-staging.postgres.database.azure.com:5432/nls-maps?ApplicationName=nls-accessibility-map-job&stringtype=unspecified
-    username: nls
-    password: <redacted>
-```
+1. Copy staging `cache` directory. From the repo root, run `kubectl cp --retries 5 nls-accessibility-map-api-<some-pod-id>:cache ./cache`.
+2. Copy staging `active_version` table. The local table already exists (created by the infra started with `make start-infra`), so only copy
+   the data.
+   ```shell
+   PGPASSWORD=nls-maps psql -h localhost -p 5432 -U nls-maps -d nls-maps -c 'TRUNCATE accessibility_map.active_version'
+   pg_dump -h nls-postgres-staging.postgres.database.azure.com -p 5432 -U nls -d nls-maps --data-only -t accessibility_map.active_version \
+     | PGPASSWORD=nls-maps psql -h localhost -p 5432 -U nls-maps -d nls-maps
+   ```
+   Verify that the timestamps in your local `cache` directory and `active_version` table now match.
+3. In `src/main/resources/data`, copy `municipalities.yml` to `municipalities-<your-profile>.yml` and `road-operators.yml` to
+   `road-operators-<your-profile>.yml`. Don't check these copies into Git.
+4. Run the backend application from IntelliJ using profiles `dev,<your-profile>`.
 
 ## Window Times
 

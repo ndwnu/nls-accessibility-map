@@ -26,6 +26,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class MissingRoadSectionProvider {
 
+    private static final int FIRST_GENERATED_ID = -1;
+
     @Timed(value = "accessibilitymap.accessibility.calculateMissingRoadSections")
     @SuppressWarnings("java:S5612")
     public Collection<RoadSection> findAll(
@@ -35,7 +37,6 @@ public class MissingRoadSectionProvider {
             boolean missingRoadSectionsAreAccessible,
             BBox searchArea
     ) {
-
         List<AccessibilityNwbRoadSection> roadSections = getAllRoadSections(networkData, municipalityId);
 
         Map<Long, List<RoadSection>> roadSectionsById = knownRoadSections.stream()
@@ -47,8 +48,10 @@ public class MissingRoadSectionProvider {
 
         SetView<Long> missingRoadSectionIds = Sets.difference(allNwbRoadSectionById.keySet(), roadSectionsById.keySet());
 
-        AtomicInteger roadSectionFragmentIdSupplier = newRoadSectionFragmentIdSupplier(knownRoadSections);
-        AtomicInteger directionIdSupplier = newDirectionIdSupplier(knownRoadSections);
+        // IDs of road section fragments and segments of the routing network are GraphHopper edge IDs and edge keys, which are never
+        // negative. Using negative IDs here guarantees that generated IDs never overlap with them.
+        AtomicInteger roadSectionFragmentIdSupplier = new AtomicInteger(FIRST_GENERATED_ID);
+        AtomicInteger directionIdSupplier = new AtomicInteger(FIRST_GENERATED_ID);
 
         return missingRoadSectionIds.stream()
                 .map(allNwbRoadSectionById::get)
@@ -69,7 +72,7 @@ public class MissingRoadSectionProvider {
                             .functionalRoadClass(accessibilityRoadSection.functionalRoadClass())
                             .build();
                     RoadSectionFragment roadSectionFragment = RoadSectionFragment.builder()
-                            .id(roadSectionFragmentIdSupplier.getAndIncrement())
+                            .id(roadSectionFragmentIdSupplier.getAndDecrement())
                             .roadSection(roadSection)
                             .build();
 
@@ -77,7 +80,7 @@ public class MissingRoadSectionProvider {
                         roadSectionFragment.setForwardSegment(
                                 buildDirection(
                                         Direction.FORWARD,
-                                        directionIdSupplier.getAndIncrement(),
+                                        directionIdSupplier.getAndDecrement(),
                                         geometry,
                                         roadSectionFragment,
                                         missingRoadSectionsAreAccessible));
@@ -86,7 +89,7 @@ public class MissingRoadSectionProvider {
                         roadSectionFragment.setBackwardSegment(
                                 buildDirection(
                                         Direction.BACKWARD,
-                                        directionIdSupplier.getAndIncrement(),
+                                        directionIdSupplier.getAndDecrement(),
                                         geometry.reverse(),
                                         roadSectionFragment,
                                         missingRoadSectionsAreAccessible));
@@ -99,42 +102,12 @@ public class MissingRoadSectionProvider {
     }
 
     private List<AccessibilityNwbRoadSection> getAllRoadSections(NetworkData networkData, Integer municipalityId) {
-
         if (Objects.isNull(municipalityId)) {
             return networkData.getNwbNetworkData().findAllAccessibilityNwbRoadSections();
         } else {
             return networkData.getNwbNetworkData().findAllAccessibilityNwbRoadSectionByMunicipalityId(
                     municipalityId);
         }
-    }
-
-    private static AtomicInteger newRoadSectionFragmentIdSupplier(
-            Collection<RoadSection> accessibleRoadSectionsWithoutAppliedRestrictions
-    ) {
-
-        AtomicInteger idSequenceSupplier = new AtomicInteger(accessibleRoadSectionsWithoutAppliedRestrictions.stream()
-                .flatMap(roadSection -> roadSection.getRoadSectionFragments().stream())
-                .map(RoadSectionFragment::getId)
-                .max(Integer::compareTo)
-                .orElse(1));
-
-        idSequenceSupplier.getAndIncrement();
-        return idSequenceSupplier;
-    }
-
-    private static AtomicInteger newDirectionIdSupplier(
-            Collection<RoadSection> accessibleRoadSectionsWithoutAppliedRestrictions
-    ) {
-
-        AtomicInteger idSequenceSupplier = new AtomicInteger(accessibleRoadSectionsWithoutAppliedRestrictions.stream()
-                .flatMap(roadSection -> roadSection.getRoadSectionFragments().stream())
-                .flatMap(roadSectionFragment -> roadSectionFragment.getSegments().stream())
-                .map(DirectionalSegment::getId)
-                .max(Integer::compareTo)
-                .orElse(1));
-
-        idSequenceSupplier.getAndIncrement();
-        return idSequenceSupplier;
     }
 
     private static DirectionalSegment buildDirection(
@@ -144,7 +117,6 @@ public class MissingRoadSectionProvider {
             RoadSectionFragment roadSectionFragment,
             boolean isAccessible
     ) {
-
         return DirectionalSegment.builder()
                 .id(id)
                 .roadSectionFragment(roadSectionFragment)

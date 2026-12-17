@@ -16,19 +16,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
-import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSectionFragment;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityDestination;
 import nu.ndw.nls.accessibilitymap.accessibility.network.dto.NetworkData;
 import nu.ndw.nls.accessibilitymap.accessibility.network.dto.NwbNetworkData;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.dto.AccessibilityReasonGroup;
 import nu.ndw.nls.accessibilitymap.accessibility.reason.graphhopper.PathsToReasonsMapper;
 import nu.ndw.nls.accessibilitymap.accessibility.service.dto.AccessibilityNetwork;
-import nu.ndw.nls.springboot.test.logging.LoggerExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.extension.RegisterExtension;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -58,8 +54,8 @@ class AccessibilityReasonServiceTest {
     @Mock
     private List<AccessibilityReasonGroup> accessibilityReasonGroups;
 
-    @RegisterExtension
-    LoggerExtension loggerExtension = new LoggerExtension();
+    @Mock
+    private AccessibilityDestination accessibilityDestination;
 
     @Mock
     private Snap from;
@@ -74,12 +70,6 @@ class AccessibilityReasonServiceTest {
     private Map<Integer, DirectionalSegment> directionalSegmentsById;
 
     @Mock
-    private DirectionalSegment directionalSegment;
-
-    @Mock
-    private RoadSectionFragment roadSectionFragment;
-
-    @Mock
     private NetworkData networkData;
 
     @Mock
@@ -87,28 +77,15 @@ class AccessibilityReasonServiceTest {
 
     @BeforeEach
     void setUp() {
-
-        accessibilityReasonService = new AccessibilityReasonService(
-                routingAlgorithmFactory,
-                pathsToReasonsMapper);
+        accessibilityReasonService = new AccessibilityReasonService(routingAlgorithmFactory, pathsToReasonsMapper);
     }
 
-    @ParameterizedTest
-    @CsvSource(textBlock = """
-            true,
-            false
-            """)
-    void calculateReasons(boolean effectivelyAccessible) {
-
-        if (effectivelyAccessible) {
-            when(directionalSegment.getRoadSectionFragment()).thenReturn(roadSectionFragment);
-            when(roadSectionFragment.isAccessibleFromAnySegment()).thenReturn(false);
-        } else {
-            when(directionalSegment.isAccessible()).thenReturn(false);
-        }
+    @Test
+    void calculateReasons() {
+        when(accessibilityDestination.accessibleInAnyDirection()).thenReturn(false);
 
         when(accessibilityNetwork.getFrom()).thenReturn(from);
-        when(accessibilityNetwork.getDestination()).thenReturn(destination);
+        when(accessibilityDestination.snap()).thenReturn(destination);
         when(accessibilityNetwork.getQueryGraph()).thenReturn(queryGraph);
         when(accessibilityNetwork.getWeightingOnlyCarAccessible()).thenReturn(weighting);
 
@@ -131,33 +108,31 @@ class AccessibilityReasonServiceTest {
                 accessibilityReasonGroups);
 
         List<AccessibilityReasonGroup> actualAccessibilityReasonGroups = accessibilityReasonService.calculateReasons(
-                Optional.of(directionalSegment),
+                Optional.of(accessibilityDestination),
                 directionalSegmentsById,
-                accessibilityNetwork, effectivelyAccessible);
+                accessibilityNetwork);
 
         assertThat(actualAccessibilityReasonGroups).isEqualTo(accessibilityReasonGroups);
     }
 
     @Test
     void calculateReasons_toRoadSection_isNotRestrictedInAnyDirection() {
-
-        when(directionalSegment.isAccessible()).thenReturn(true);
+        when(accessibilityDestination.accessibleInAnyDirection()).thenReturn(true);
 
         List<AccessibilityReasonGroup> actualAccessibilityReasonGroups = accessibilityReasonService.calculateReasons(
-                Optional.of(directionalSegment),
+                Optional.of(accessibilityDestination),
                 directionalSegmentsById,
-                accessibilityNetwork, false);
+                accessibilityNetwork);
 
         assertThat(actualAccessibilityReasonGroups).isEmpty();
     }
 
     @Test
     void calculateReasons_noRoutes() {
-
-        when(directionalSegment.isAccessible()).thenReturn(false);
+        when(accessibilityDestination.accessibleInAnyDirection()).thenReturn(false);
 
         when(accessibilityNetwork.getFrom()).thenReturn(from);
-        when(accessibilityNetwork.getDestination()).thenReturn(destination);
+        when(accessibilityDestination.snap()).thenReturn(destination);
         when(accessibilityNetwork.getQueryGraph()).thenReturn(queryGraph);
         when(accessibilityNetwork.getWeightingOnlyCarAccessible()).thenReturn(weighting);
 
@@ -173,20 +148,19 @@ class AccessibilityReasonServiceTest {
         when(routeRoutingAlgorithm.calcPaths(1, 2)).thenReturn(List.of());
 
         List<AccessibilityReasonGroup> actualAccessibilityReasonGroups = accessibilityReasonService.calculateReasons(
-                Optional.of(directionalSegment),
+                Optional.of(accessibilityDestination),
                 directionalSegmentsById,
-                accessibilityNetwork, false);
+                accessibilityNetwork);
 
         assertThat(actualAccessibilityReasonGroups).isEmpty();
     }
 
     @Test
     void calculateReasons_pathNotFound() {
-
-        when(directionalSegment.isAccessible()).thenReturn(false);
+        when(accessibilityDestination.accessibleInAnyDirection()).thenReturn(false);
 
         when(accessibilityNetwork.getFrom()).thenReturn(from);
-        when(accessibilityNetwork.getDestination()).thenReturn(destination);
+        when(accessibilityDestination.snap()).thenReturn(destination);
         when(accessibilityNetwork.getQueryGraph()).thenReturn(queryGraph);
         when(accessibilityNetwork.getWeightingOnlyCarAccessible()).thenReturn(weighting);
 
@@ -203,49 +177,19 @@ class AccessibilityReasonServiceTest {
         when(path.isFound()).thenReturn(false);
 
         List<AccessibilityReasonGroup> actualAccessibilityReasonGroups = accessibilityReasonService.calculateReasons(
-                Optional.of(directionalSegment),
+                Optional.of(accessibilityDestination),
                 directionalSegmentsById,
-                accessibilityNetwork, false);
+                accessibilityNetwork);
 
         assertThat(actualAccessibilityReasonGroups).isEmpty();
     }
 
-    @ParameterizedTest
-    @CsvSource(textBlock = """
-            true
-            false
-            """)
-    void calculateReasons_noDestination(boolean effectivelyAccessible) {
-
-
-        if (effectivelyAccessible) {
-            when(directionalSegment.getRoadSectionFragment()).thenReturn(roadSectionFragment);
-            when(roadSectionFragment.isAccessibleFromAnySegment()).thenReturn(false);
-        } else {
-            when(directionalSegment.isAccessible()).thenReturn(false);
-        }
-
-        when(accessibilityNetwork.getFrom()).thenReturn(from);
-        when(accessibilityNetwork.getDestination()).thenReturn(null);
-
-        List<AccessibilityReasonGroup> actualAccessibilityReasonGroups = accessibilityReasonService.calculateReasons(
-                Optional.of(directionalSegment),
-                directionalSegmentsById,
-                accessibilityNetwork, effectivelyAccessible);
-
-        assertThat(actualAccessibilityReasonGroups).isEmpty();
-    }
-
-    @ParameterizedTest
-    @CsvSource(textBlock = """
-            true
-            false
-            """)
-    void calculateReasons_noToDirectionalSegment(boolean effectivelyAccessible) {
+    @Test
+    void calculateReasons_noAccessibilityDestination() {
         List<AccessibilityReasonGroup> actualAccessibilityReasonGroups = accessibilityReasonService.calculateReasons(
                 Optional.empty(),
                 directionalSegmentsById,
-                accessibilityNetwork, effectivelyAccessible);
+                accessibilityNetwork);
         assertThat(actualAccessibilityReasonGroups).isEmpty();
     }
 }

@@ -1,16 +1,19 @@
 package nu.ndw.nls.accessibilitymap.backend.accessibility.v2.mapper.response;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.DirectionalSegment;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.RoadSection;
 import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.Accessibility;
+import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityDestination;
 import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.AccessibilityRequestJson;
 import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.AccessibilityResponseGeoJsonJson;
 import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.DestinationFeaturePropertiesJson;
@@ -31,44 +34,50 @@ public class AccessibilityResponseGeoJsonMapperV2 {
     private final AccessibilityReasonsJsonMapperV2 accessibilityReasonsJsonMapperV2;
 
     public AccessibilityResponseGeoJsonJson map(AccessibilityRequestJson accessibilityRequestJson, Accessibility accessibility) {
-
         AtomicInteger idGenerator = new AtomicInteger();
-        var roadSectionFeatures = accessibility.combinedAccessibility().stream()
-                .map(roadSection -> mapToRoadSectionFeature(accessibilityRequestJson, roadSection, idGenerator))
-                .flatMap(List::stream);
-        var destinationFeatures = mapDestinationFeatures(accessibilityRequestJson, accessibility, idGenerator);
+        Optional<FeatureJson> destinationFeature = mapDestinationFeature(accessibilityRequestJson, accessibility, idGenerator);
+        Stream<FeatureJson> roadSectionFeatures = accessibility.combinedAccessibility().stream()
+                .flatMap(roadSection -> mapToRoadSectionFeature(accessibilityRequestJson, roadSection, idGenerator));
 
         return AccessibilityResponseGeoJsonJson.builder()
                 .type(AccessibilityResponseGeoJsonJson.TypeEnum.FEATURE_COLLECTION)
-                .features(Stream.concat(destinationFeatures, roadSectionFeatures)
-                        .toList())
+                .features(Stream.concat(destinationFeature.stream(), roadSectionFeatures).toList())
                 .build();
     }
 
-    private Stream<FeatureJson> mapDestinationFeatures(
+    private Optional<FeatureJson> mapDestinationFeature(
             AccessibilityRequestJson accessibilityRequestJson,
             Accessibility accessibility,
             AtomicInteger idGenerator) {
         LocationJson requestDestination = accessibilityRequestJson.getDestination();
-        Optional<DirectionalSegment> toDirectionSegment = accessibility.toDirectionalSegment();
 
-        if (Objects.isNull(requestDestination) || toDirectionSegment.isEmpty()) {
-            return Stream.empty();
-        } else {
-            return Stream.of(FeatureJson.builder()
+        return accessibility.destination()
+                .filter(_ -> requestDestination != null)
+                .map(destination -> FeatureJson.builder()
                     .id(idGenerator.incrementAndGet())
                     .type(FeatureJson.TypeEnum.FEATURE)
                     .geometry(new PointJson(List.of(requestDestination.getLongitude(), requestDestination.getLatitude()), TypeEnum.POINT))
                     .properties(DestinationFeaturePropertiesJson.builder()
-                            .roadSectionId(toDirectionSegment.get().getRoadSectionFragment().getRoadSection().getId())
-                            .accessible(isAccessible(accessibilityRequestJson, toDirectionSegment.get()))
+                            .roadSectionId(getRoadSectionId(destination))
+                            .accessible(destination.accessibleInAnyDirection())
                             .reasons(accessibilityReasonsJsonMapperV2.map(accessibility.reasons()))
                             .build())
                     .build());
-        }
     }
 
-    private List<FeatureJson> mapToRoadSectionFeature(
+    /**
+     * A destination on a junction node connects to multiple road sections, but only one can be reported. Prefer an accessible one; the
+     * lowest ID keeps the choice deterministic.
+     */
+    private static long getRoadSectionId(AccessibilityDestination destination) {
+        Set<RoadSection> roadSections = destination.accessibleInAnyDirection()
+                ? destination.accessibleRoadSections()
+                : destination.inaccessibleRoadSections();
+
+        return Collections.min(roadSections.stream().map(RoadSection::getId).toList());
+    }
+
+    private Stream<FeatureJson> mapToRoadSectionFeature(
             AccessibilityRequestJson accessibilityRequestJson,
             RoadSection roadSection,
             AtomicInteger idGenerator) {
@@ -92,9 +101,7 @@ public class AccessibilityResponseGeoJsonMapperV2 {
                                 .direction(DirectionJson.valueOf(directionalSegment.getDirection().name().toUpperCase(Locale.ROOT)))
                                 .delayInMilliSecondsBecauseOfRestrictions(directionalSegment.getDelayInMilliSecondsBecauseOfRestrictions())
                                 .build())
-                        .build())
-                .map(FeatureJson.class::cast)
-                .toList();
+                        .build());
     }
 
     private static boolean isIncludeInAccessibleRoadSections(AccessibilityRequestJson accessibilityRequestJson) {
@@ -108,7 +115,6 @@ public class AccessibilityResponseGeoJsonMapperV2 {
     }
 
     private static LineStringJson mapLineString(LineString lineString) {
-
         List<List<Double>> coordinates = Arrays.stream(lineString.getCoordinates())
                 .map(coordinate -> List.of(coordinate.getX(), coordinate.getY()))
                 .toList();
