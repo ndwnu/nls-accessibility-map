@@ -1,6 +1,5 @@
 package nu.ndw.nls.accessibilitymap.backend.yaml;
 
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -23,6 +22,7 @@ import nu.ndw.nls.accessibilitymap.backend.yaml.exception.InvalidDataException;
 import org.springframework.core.env.Environment;
 import org.springframework.util.ResourceUtils;
 import org.springframework.util.StringUtils;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 @Slf4j
 @SuppressWarnings("java:S1694")
