@@ -2,6 +2,7 @@ package nu.ndw.nls.accessibilitymap.accessibility.graphhopper.util;
 
 import static nu.ndw.nls.routingmapmatcher.network.model.Link.WAY_ID_KEY;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
@@ -91,17 +92,15 @@ class SnapperTest {
     private AccessibilityNwbRoadSection accessibilityNwbRoadSection;
 
     @RegisterExtension
-    LoggerExtension loggerExtension = new LoggerExtension();
+    private final LoggerExtension loggerExtension = new LoggerExtension();
 
     @BeforeEach
     void setUp() {
-
         snapper = new Snapper(pointMatchService, edgeIteratorStateReverseExtractor);
     }
 
     @Test
     void snapLocation() {
-
         setupFixtureForSnapLocation(CarriagewayTypeCode.RB);
         when(accessibilityNwbRoadSection.forwardAccessible()).thenReturn(true);
         Optional<Snap> foundSnap = snapper.snapLocation(networkData, location);
@@ -112,7 +111,6 @@ class SnapperTest {
 
     @Test
     void snapLocation_notCarAccessible() {
-
         setupFixtureForSnapLocation(CarriagewayTypeCode.FP);
 
         Optional<Snap> foundSnap = snapper.snapLocation(networkData, location);
@@ -123,28 +121,28 @@ class SnapperTest {
 
 
     private void setupFixtureForSnapLocation(CarriagewayTypeCode carriageWayTypeCode) {
-        when(edgeIteratorStateReverseExtractor.hasReversed(edgeIteratorState)).thenReturn(false);
-        when(location.point()).thenReturn(point);
         when(networkData.getNetworkGraphHopper()).thenReturn(networkGraphHopper);
-        when(networkGraphHopper.getLocationIndex()).thenReturn(locationIndexTree);
-        when(locationIndexTree.findClosest(eq(2.0), eq(1.0), edgeFilterCaptor.capture())).thenReturn(actualSnap);
+        when(location.point()).thenReturn(point);
         when(pointMatchService.match(networkGraphHopper, point)).thenReturn(Optional.of(candidateMatch));
         when(candidateMatch.getSnappedPoint()).thenReturn(snappedPoint);
         when(snappedPoint.isValid()).thenReturn(true);
-        when(snappedPoint.getX()).thenReturn(1.0);
+        when(networkGraphHopper.getLocationIndex()).thenReturn(locationIndexTree);
         when(snappedPoint.getY()).thenReturn(2.0);
+        when(snappedPoint.getX()).thenReturn(1.0);
+        when(locationIndexTree.findClosest(eq(2.0), eq(1.0), edgeFilterCaptor.capture())).thenReturn(actualSnap);
+        when(actualSnap.isValid()).thenReturn(true);
+
         when(networkGraphHopper.getEncodingManager()).thenReturn(encodingManager);
         when(encodingManager.getIntEncodedValue(WAY_ID_KEY)).thenReturn(roadSectionEncodedValue);
         when(edgeIteratorState.get(roadSectionEncodedValue)).thenReturn(23);
+        when(edgeIteratorStateReverseExtractor.hasReversed(edgeIteratorState)).thenReturn(false);
         when(networkData.getNwbNetworkData()).thenReturn(nwbNetworkData);
-
         when(nwbNetworkData.findAccessibilityNwbRoadSectionById(23)).thenReturn(Optional.of(accessibilityNwbRoadSection));
         when(accessibilityNwbRoadSection.carriagewayTypeCode()).thenReturn(carriageWayTypeCode);
     }
 
     @Test
     void snapLocation_noLocation() {
-
         Optional<Snap> foundSnap = snapper.snapLocation(networkData, null);
 
         assertThat(foundSnap).isEmpty();
@@ -162,7 +160,7 @@ class SnapperTest {
     }
 
     @Test
-    void snapLocation_notValid() {
+    void snapLocation_pointNotValid() {
         when(networkData.getNetworkGraphHopper()).thenReturn(networkGraphHopper);
         when(location.point()).thenReturn(point);
         when(pointMatchService.match(networkGraphHopper, point)).thenReturn(Optional.of(candidateMatch));
@@ -175,19 +173,33 @@ class SnapperTest {
     }
 
     @Test
-    void snapRestriction() {
+    void snapLocation_ok_snapNotValid() {
+        when(networkData.getNetworkGraphHopper()).thenReturn(networkGraphHopper);
+        when(location.point()).thenReturn(point);
+        when(pointMatchService.match(networkGraphHopper, point)).thenReturn(Optional.of(candidateMatch));
+        when(candidateMatch.getSnappedPoint()).thenReturn(snappedPoint);
+        when(snappedPoint.isValid()).thenReturn(true);
+        when(networkGraphHopper.getLocationIndex()).thenReturn(locationIndexTree);
+        when(snappedPoint.getY()).thenReturn(2.0);
+        when(snappedPoint.getX()).thenReturn(1.0);
+        when(locationIndexTree.findClosest(eq(2.0), eq(1.0), any(EdgeFilter.class))).thenReturn(actualSnap);
+        when(actualSnap.isValid()).thenReturn(false);
 
+        assertThat(snapper.snapLocation(networkData, location)).isEmpty();
+    }
+
+    @Test
+    void snapRestriction() {
+        when(networkGraphHopper.getLocationIndex()).thenReturn(locationIndexTree);
         when(restriction.networkSnappedLatitude()).thenReturn(1.0);
         when(restriction.networkSnappedLongitude()).thenReturn(2.0);
-        when(restriction.roadSectionId()).thenReturn(23);
-
-        when(networkGraphHopper.getLocationIndex()).thenReturn(locationIndexTree);
-        when(networkGraphHopper.getEncodingManager()).thenReturn(encodingManager);
-        when(encodingManager.getIntEncodedValue(WAY_ID_KEY)).thenReturn(roadSectionEncodedValue);
-        when(edgeIteratorState.get(roadSectionEncodedValue)).thenReturn(23);
-
         when(locationIndexTree.findClosest(eq(1.0), eq(2.0), edgeFilterCaptor.capture())).thenReturn(actualSnap);
         when(actualSnap.isValid()).thenReturn(true);
+        when(networkGraphHopper.getEncodingManager()).thenReturn(encodingManager);
+
+        when(encodingManager.getIntEncodedValue(WAY_ID_KEY)).thenReturn(roadSectionEncodedValue);
+        when(edgeIteratorState.get(roadSectionEncodedValue)).thenReturn(23);
+        when(restriction.roadSectionId()).thenReturn(23);
 
         Optional<Snap> foundSnap = snapper.snapRestriction(networkGraphHopper, restriction);
 
@@ -197,18 +209,16 @@ class SnapperTest {
 
     @Test
     void snapRestriction_notValid() {
-
+        when(networkGraphHopper.getLocationIndex()).thenReturn(locationIndexTree);
         when(restriction.networkSnappedLatitude()).thenReturn(1.0);
         when(restriction.networkSnappedLongitude()).thenReturn(2.0);
-        when(restriction.roadSectionId()).thenReturn(23);
-
-        when(networkGraphHopper.getLocationIndex()).thenReturn(locationIndexTree);
-        when(networkGraphHopper.getEncodingManager()).thenReturn(encodingManager);
-        when(encodingManager.getIntEncodedValue(WAY_ID_KEY)).thenReturn(roadSectionEncodedValue);
-        when(edgeIteratorState.get(roadSectionEncodedValue)).thenReturn(23);
-
         when(locationIndexTree.findClosest(eq(1.0), eq(2.0), edgeFilterCaptor.capture())).thenReturn(actualSnap);
         when(actualSnap.isValid()).thenReturn(false);
+        when(networkGraphHopper.getEncodingManager()).thenReturn(encodingManager);
+
+        when(encodingManager.getIntEncodedValue(WAY_ID_KEY)).thenReturn(roadSectionEncodedValue);
+        when(edgeIteratorState.get(roadSectionEncodedValue)).thenReturn(23);
+        when(restriction.roadSectionId()).thenReturn(23);
 
         Optional<Snap> foundSnap = snapper.snapRestriction(networkGraphHopper, restriction);
 
@@ -222,18 +232,16 @@ class SnapperTest {
 
     @Test
     void snapRestriction_notMatchingRoadSection() {
-
+        when(networkGraphHopper.getLocationIndex()).thenReturn(locationIndexTree);
         when(restriction.networkSnappedLatitude()).thenReturn(1.0);
         when(restriction.networkSnappedLongitude()).thenReturn(2.0);
-        when(restriction.roadSectionId()).thenReturn(29);
-
-        when(networkGraphHopper.getLocationIndex()).thenReturn(locationIndexTree);
-        when(networkGraphHopper.getEncodingManager()).thenReturn(encodingManager);
-        when(encodingManager.getIntEncodedValue(WAY_ID_KEY)).thenReturn(roadSectionEncodedValue);
-        when(edgeIteratorState.get(roadSectionEncodedValue)).thenReturn(23);
-
         when(locationIndexTree.findClosest(eq(1.0), eq(2.0), edgeFilterCaptor.capture())).thenReturn(actualSnap);
         when(actualSnap.isValid()).thenReturn(false);
+        when(networkGraphHopper.getEncodingManager()).thenReturn(encodingManager);
+
+        when(encodingManager.getIntEncodedValue(WAY_ID_KEY)).thenReturn(roadSectionEncodedValue);
+        when(edgeIteratorState.get(roadSectionEncodedValue)).thenReturn(23);
+        when(restriction.roadSectionId()).thenReturn(29);
 
         Optional<Snap> foundSnap = snapper.snapRestriction(networkGraphHopper, restriction);
 

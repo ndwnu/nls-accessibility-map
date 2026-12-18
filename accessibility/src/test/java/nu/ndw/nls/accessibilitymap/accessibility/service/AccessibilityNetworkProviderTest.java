@@ -89,7 +89,6 @@ class AccessibilityNetworkProviderTest {
 
     @BeforeEach
     void setUp() {
-
         accessibilityNetworkProvider = new AccessibilityNetworkProvider(queryGraphConfigurer, snapper, weightingFactory);
 
         from = new Location(52.0, 4.0, null);
@@ -98,7 +97,6 @@ class AccessibilityNetworkProviderTest {
 
     @Test
     void get() {
-
         Restrictions restrictions = new Restrictions(List.of(restriction));
         Map<Integer, List<Restriction>> restrictionsById = Map.of(1, List.of(restriction));
 
@@ -148,8 +146,7 @@ class AccessibilityNetworkProviderTest {
     void get_fromLocationCouldNotBeSnapped() {
         Restrictions restrictions = new Restrictions(List.of(restriction));
 
-        when(snapper.snapLocation(networkData, from)).thenReturn(Optional.of(fromSnap));
-        when(snapper.snapLocation(networkData, destination)).thenReturn(Optional.empty());
+        when(snapper.snapLocation(networkData, from)).thenReturn(Optional.empty());
 
         assertThat(catchThrowable(() -> accessibilityNetworkProvider.get(
                 networkData,
@@ -166,7 +163,8 @@ class AccessibilityNetworkProviderTest {
     void get_destinationLocationCouldNotBeSnapped() {
         Restrictions restrictions = new Restrictions(List.of(restriction));
 
-        when(snapper.snapLocation(networkData, from)).thenReturn(Optional.empty());
+        when(snapper.snapLocation(networkData, from)).thenReturn(Optional.of(fromSnap));
+        when(snapper.snapLocation(networkData, destination)).thenReturn(Optional.empty());
 
         assertThat(catchThrowable(() -> accessibilityNetworkProvider.get(
                 networkData,
@@ -176,12 +174,11 @@ class AccessibilityNetworkProviderTest {
                 destination)))
                 .isInstanceOf(AccessibilityLocationNotFoundException.class)
                 .hasMessage(("Location could not be resolved at %s, %s. Please try a different location that is closer to actual "
-                             + "road sections in the network.").formatted(from.latitude(), from.longitude()));
+                             + "road sections in the network.").formatted(destination.latitude(), destination.longitude()));
     }
 
     @Test
     void get_noDestination() {
-
         Restrictions restrictions = new Restrictions(List.of(restriction));
 
         when(networkData.getNetworkGraphHopper()).thenReturn(networkGraphHopper);
@@ -224,7 +221,6 @@ class AccessibilityNetworkProviderTest {
 
     @Test
     void get_restrictionCouldNotBeSnapped() {
-
         Restrictions restrictions = new Restrictions(List.of(restriction));
 
         when(networkData.getNetworkGraphHopper()).thenReturn(networkGraphHopper);

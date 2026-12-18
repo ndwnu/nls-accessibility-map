@@ -124,6 +124,11 @@ Feature: Accessibility V2
     When request accessibility geojson for truck2MetersWide-destination9-1
     Then we expect accessibility geojson response truck2MetersWide-destination9-1-snapped-to-2
 
+  Scenario: Get - request with destination on an island with only car inaccessible road sections returns a bad request
+    Given a simple network with an island that only has a car inaccessible road section
+    When request accessibility geojson for truck2MetersWide-destination-on-car-inaccessible-island
+    Then we expect accessibility error response with status 400 and message "Location could not be resolved at 30.0, 30.0005. Please try a different location that is closer to actual road sections in the network."
+
   Scenario: Get - request with unreachable destination on fastest route over bike path will be ignored by reasons routing
     Given a simple network with uni-directional road sections and bike path on shortest route
     And with traffic sign conditions

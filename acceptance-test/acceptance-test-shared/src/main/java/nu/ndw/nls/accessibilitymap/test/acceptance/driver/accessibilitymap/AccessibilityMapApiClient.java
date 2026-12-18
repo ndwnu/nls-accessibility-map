@@ -1,7 +1,6 @@
 package nu.ndw.nls.accessibilitymap.test.acceptance.driver.accessibilitymap;
 
 import java.net.URI;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -10,10 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
-import nu.ndw.nls.accessibilitymap.accessibility.core.dto.accessibility.AccessibilityRequest;
 import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.AccessibilityRequestJson;
-import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.EmissionZoneTypeJson;
-import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.FuelTypeJson;
 import nu.ndw.nls.accessibilitymap.backend.openapi.model.v2.LocationJson;
 import nu.ndw.nls.accessibilitymap.test.acceptance.core.util.FileService;
 import nu.ndw.nls.accessibilitymap.test.acceptance.driver.DriverGeneralConfiguration;
@@ -35,7 +31,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.util.MultiValueMap;
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
@@ -79,8 +74,7 @@ public class AccessibilityMapApiClient extends AbstractWebClient {
     }
 
     @SneakyThrows
-    public Response<AccessibilityRequestJson, String>
-    getAccessibility(AccessibilityRequestJson accessibilityRequestJson) {
+    public Response<AccessibilityRequestJson, String> getAccessibility(AccessibilityRequestJson accessibilityRequestJson) {
         Request<AccessibilityRequestJson> request = Request.<AccessibilityRequestJson>builder()
                 .id("getAccessibility")
                 .method(HttpMethod.POST)
@@ -101,8 +95,7 @@ public class AccessibilityMapApiClient extends AbstractWebClient {
     }
 
     @SneakyThrows
-    public Response<AccessibilityRequestJson, String>
-    getAccessibilityGeoJson(AccessibilityRequestJson accessibilityRequestJson) {
+    public Response<AccessibilityRequestJson, String> getAccessibilityGeoJson(AccessibilityRequestJson accessibilityRequestJson) {
         Request<AccessibilityRequestJson> request = Request.<AccessibilityRequestJson>builder()
                 .id("getAccessibilityGeoJson")
                 .method(HttpMethod.POST)
@@ -122,12 +115,13 @@ public class AccessibilityMapApiClient extends AbstractWebClient {
                 });
     }
 
+    @SuppressWarnings("unchecked")
     public Response<AccessibilityRequestJson, String> getLastResponseForGetAccessibilityGeoJson() {
-        return responseWebCache().findResponsesByFilter(
-                        response ->
-                                "getAccessibilityGeoJson".equals(response.request().id())
-                                && response.request().method().equals(HttpMethod.POST),
-                        AccessibilityRequestJson.class, String.class)
+        // The untyped lookup is used on purpose: the typed lookup reads the body of every cached response, which throws for error
+        // responses.
+        return (Response<AccessibilityRequestJson, String>) responseWebCache()
+                .findResponsesByFilter(response -> "getAccessibilityGeoJson".equals(response.request().id())
+                                                   && response.request().method().equals(HttpMethod.POST))
                 .getLast();
     }
 

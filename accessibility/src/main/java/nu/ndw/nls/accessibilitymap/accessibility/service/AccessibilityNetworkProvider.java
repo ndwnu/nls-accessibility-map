@@ -47,7 +47,7 @@ public class AccessibilityNetworkProvider {
         }
         Optional<Snap> destinationSnap = snapper.snapLocation(networkData, destination);
         if (Objects.nonNull(destination) && destinationSnap.isEmpty()) {
-            throw new AccessibilityLocationNotFoundException(from);
+            throw new AccessibilityLocationNotFoundException(destination);
         }
 
         NetworkGraphHopper networkGraphHopper = networkData.getNetworkGraphHopper();

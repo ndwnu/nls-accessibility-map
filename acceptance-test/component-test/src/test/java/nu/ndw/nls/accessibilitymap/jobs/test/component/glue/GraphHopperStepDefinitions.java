@@ -71,6 +71,17 @@ public class GraphHopperStepDefinitions {
         accessibilityMapServicesClient.reloadCaches();
     }
 
+    @Given("a simple network with an island that only has a car inaccessible road section")
+    public void graphHopperNetworkWithCarInaccessibleIsland() {
+        GraphHopperDriver graphHopperDriver = graphHopperTestDataService.buildSimpleNetwork()
+                .createNode(12, 30, 30)
+                .createNode(13, 30, 30.001)
+                .createRoad(12, 13)
+                .insertNwbDataWithCarriagewayOverrides(Map.of(14L, CarriagewayTypeCode.VP));
+        graphHopperDriver.rebuildCache();
+        accessibilityMapServicesClient.reloadCaches();
+    }
+
     @Given("a simple network with uni-directional road sections and bike path on shortest route")
     public void graphHopperNetworkWithUniDirectionalRoadSectionsAndCarInaccessibleCarriagewayShortestRoute() {
         GraphHopperDriver graphHopperDriver = graphHopperTestDataService.buildDirectionalNetworkWithCarInaccessibleLinks()
