@@ -17,7 +17,7 @@ services:
       - nls-accessibility-map-network
 
   nls-nwb-schema-manager:
-    image: ndwnls.azurecr.io/nls-nwb-schema-manager:20261215.2@sha256:5b66075df497e5351d0b3266d30ed91016c86c572daf5a4b8d51bbd56173a698
+    image: ndwnls.azurecr.io/nls-nwb-schema-manager:20261218.2@sha256:1f6673eaf26be0d59971ac9e35042ed16ce7be75bcf8e7abaca225d33212190d
     platform: linux/amd64
     environment:
       - SPRING_PROFILES_ACTIVE=docker
