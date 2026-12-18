@@ -29,7 +29,6 @@ public class Snapper {
     private final EdgeIteratorStateReverseExtractor reverseExtractor;
 
     public Optional<Snap> snapLocation(NetworkData networkData, Location location) {
-
         if (Objects.isNull(location)) {
             return Optional.empty();
         }
@@ -41,7 +40,8 @@ public class Snapper {
                 .map(snappedPoint -> networkGraphHopper.getLocationIndex().findClosest(
                         snappedPoint.getY(),
                         snappedPoint.getX(),
-                        edgeIteratorState -> locationIsAccessible(networkData, edgeIteratorState)));
+                        edgeIteratorState -> locationIsAccessible(networkData, edgeIteratorState)))
+                .filter(Snap::isValid);
     }
 
     public Optional<Snap> snapRestriction(NetworkGraphHopper networkGraphHopper, Restriction restriction) {
@@ -65,15 +65,11 @@ public class Snapper {
             EncodingManager encodingManager,
             EdgeIteratorState edgeIteratorState
     ) {
-
         int encodedRoadSectionId = edgeIteratorState.get(encodingManager.getIntEncodedValue(WAY_ID_KEY));
         return encodedRoadSectionId == restriction.roadSectionId();
     }
 
-    private boolean locationIsAccessible(
-            NetworkData networkData,
-            EdgeIteratorState edgeIteratorState
-    ) {
+    private boolean locationIsAccessible(NetworkData networkData, EdgeIteratorState edgeIteratorState) {
         EncodingManager encodingManager = networkData.getNetworkGraphHopper().getEncodingManager();
         int roadSectionId = edgeIteratorState.get(encodingManager.getIntEncodedValue(WAY_ID_KEY));
         boolean reverse = reverseExtractor.hasReversed(edgeIteratorState);
